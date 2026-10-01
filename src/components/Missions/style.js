@@ -28,7 +28,7 @@ export const Wrapper = styled.div`
     min-height: 100%;
     background: radial-gradient(ellipse 900px 500px at 15% -10%, ${tokens.colors.surfaceRaised} 0%, ${tokens.colors.bg} 55%);
     padding: 40px 40px 56px;
-    max-width: 860px;
+    max-width: 1300px;
     margin: 0 auto;
     font-family: ${tokens.font.body};
 
@@ -114,6 +114,11 @@ export const TabsRow = styled.div`
     width: fit-content;
     max-width: 100%;
     overflow-x: auto;
+
+    @media (max-width: 560px) {
+        width: 100%;
+        gap: 2px;
+    }
 `;
 
 export const TabButton = styled.button`
@@ -130,6 +135,12 @@ export const TabButton = styled.button`
     background: ${(p) => (p.$active ? tokens.colors.surfaceRaised : "transparent")};
     box-shadow: ${(p) => (p.$active ? "0 1px 2px rgba(0,0,0,0.3)" : "none")};
     color: ${(p) => (p.$danger ? colors.danger : p.$active ? colors.primary : colors.textMuted)};
+
+    @media (max-width: 560px) {
+        flex: 1 1 auto;
+        padding: 10px 8px;
+        font-size: 13px;
+    }
 
     &:hover {
         color: ${(p) => (p.$danger ? colors.danger : p.$active ? colors.primary : colors.text)};
@@ -192,9 +203,11 @@ export const ProgressLabel = styled.span`
 `;
 
 export const List = styled.div`
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: 12px;
+    align-items: stretch;
 `;
 
 /* Doim ko'rinadi — mobil/Telegram'da hover holati yo'q */
@@ -210,7 +223,8 @@ export const MissionRow = styled.div`
     border-radius: 18px;
     box-shadow: ${cardShadow};
     padding: 16px 20px;
-    min-height: 56px;
+    width: 100%;
+    min-height: 60px;
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -314,6 +328,23 @@ export const RemoveButton = styled.button`
     &:hover {
         color: ${colors.danger};
         background: ${colors.dangerLight};
+    }
+`;
+
+export const EditButton = styled.button`
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 8px;
+    display: flex;
+    flex-shrink: 0;
+    color: ${colors.textMuted};
+    transition: color 0.15s, background 0.15s;
+
+    &:hover {
+        color: ${colors.primary};
+        background: ${colors.primaryLight || "rgba(255,255,255,0.06)"};
     }
 `;
 

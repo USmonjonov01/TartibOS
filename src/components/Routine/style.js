@@ -28,7 +28,7 @@ export const Wrapper = styled.div`
     min-height: 100%;
     background: radial-gradient(ellipse 900px 500px at 15% -10%, ${tokens.colors.surfaceRaised} 0%, ${tokens.colors.bg} 55%);
     padding: 40px 40px 56px;
-    max-width: 960px;
+    max-width: 1300px;
     margin: 0 auto;
     font-family: ${tokens.font.body};
 
@@ -133,6 +133,7 @@ export const FilterChip = styled.button`
 `;
 
 export const SummaryGrid = styled.div`
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
@@ -168,10 +169,21 @@ export const SummaryValue = styled.span`
     font-family: ${tokens.font.mono};
 `;
 
-export const List = styled.div`
+export const MainList = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    align-items: stretch;
+    width: 100%;
+`
+
+/* Keng ekranda 2 ustun, tor ekranda 1 ustun — sarlavha/filtr bilan bir
+   xil chap chiziqdan boshlanadi */
+export const List = styled.div`
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+    gap: 12px;
+    align-items: stretch;
 `;
 
 /* Doim ko'rinadi — @media(hover:none) orqali touch-aniqlash Telegram
@@ -184,6 +196,7 @@ export const RoutineActions = styled.div`
 `;
 
 export const RoutineRow = styled.div`
+    width: 100%;
     background: ${tokens.colors.surface};
     border-radius: 18px;
     box-shadow: ${cardShadow};

@@ -292,7 +292,10 @@ const Statistics = () => {
         setMissionsError(null);
         try {
             const { data } = await missionApi.get("/missions");
-            const owned = filterByOwner(data, user.id).filter((m) => !m.cancelled && !m.__container);
+            // Backend { missions: [...] } shaklida qaytaradi — massivni ochib olamiz,
+            // aks holda filterByOwner obyektni massiv emas deb bo'sh ro'yxat qaytaradi.
+            const rawMissions = data?.missions || data || [];
+            const owned = filterByOwner(rawMissions, user.id).filter((m) => !m.cancelled && !m.__container);
             setMissions(owned);
         } catch (err) {
             setMissionsError(

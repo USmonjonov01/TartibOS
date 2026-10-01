@@ -64,7 +64,7 @@ export const ClockBlock = styled.div`
 
 export const ClockValue = styled.div`
     font-family: ${tokens.font.mono};
-    font-size: 17px;
+    font-size: 22px;
     font-weight: 700;
     color: ${colors.text};
     line-height: 1.2;

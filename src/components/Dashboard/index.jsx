@@ -33,8 +33,14 @@ import {
     TopGrid,
     DisciplineCardWrap,
     DisciplineLabel,
-    DisciplineValue,
     DisciplineSub,
+    DisciplineBody,
+    ProgressItem,
+    ProgressItemHead,
+    ProgressItemName,
+    ProgressItemValue,
+    ProgressItemTrack,
+    ProgressItemFill,
     StatCardWrap,
     StatHead,
     StatLabel,
@@ -44,6 +50,8 @@ import {
     MainGrid,
     Col,
     SectionCard,
+    MissionsCard,
+    MissionsBody,
     SectionHeader,
     SectionTitle,
     SectionSubtitle,
@@ -434,6 +442,13 @@ const Dashboard = () => {
         [missions, todayDateStr]
     );
     const completedMissions = todayMissions.filter((m) => m.completed).length;
+    const missionScore = todayMissions.length > 0
+        ? Math.round((completedMissions / todayMissions.length) * 100)
+        : 0;
+    const habitsLeft = todayHabits.length - completedHabits;
+    const missionsLeft = todayMissions.length - completedMissions;
+    const allDoneToday =
+        (todayHabits.length > 0 || todayMissions.length > 0) && habitsLeft === 0 && missionsLeft === 0;
 
     const timelineItems = useMemo(() => {
         const habitItems = todayHabits
@@ -507,7 +522,7 @@ const Dashboard = () => {
             prev.map((m) => (m.id === mission.id ? { ...m, completed: nextCompleted } : m))
         );
         try {
-            await missionApi.put(`/mission/${mission.id}`, { ...mission, completed: nextCompleted });
+            await missionApi.put(`/missions/${mission.id}`, { completed: nextCompleted });
             if (nextCompleted) notifyMissionCompleted(mission);
         } catch {
             // server bilan sinxronlash muvaffaqiyatsiz bo'lsa, holatni ortga qaytaramiz
@@ -621,30 +636,64 @@ const Dashboard = () => {
                     <>
                         <TopGrid>
                             <DisciplineCardWrap>
-                                <DisciplineRing score={disciplineScore} />
-                                <div>
-                                    <DisciplineLabel>BUGUNGI INTIZOM</DisciplineLabel>
-                                    <DisciplineValue>
-                                        {completedHabits} / {todayHabits.length}
-                                    </DisciplineValue>
-                                    <DisciplineSub $done={todayHabits.length > 0 && completedHabits === todayHabits.length}>
-                                        {todayHabits.length === 0
-                                            ? "Bugun uchun odat topilmadi"
-                                            : completedHabits === todayHabits.length
-                                                ? "✓ Hammasi bajarildi!"
-                                                : `${todayHabits.length - completedHabits} ta odat qoldi`}
+                                <DisciplineRing score={disciplineScore} missionScore={missionScore} hasMissions={todayMissions.length > 0} />
+                                <DisciplineBody>
+                                    <DisciplineLabel style={{ marginBottom: 0 }}>BUGUNGI INTIZOM</DisciplineLabel>
+
+                                    <ProgressItem>
+                                        <ProgressItemHead>
+                                            <ProgressItemName $color={colors.primary}>Odatlar</ProgressItemName>
+                                            <ProgressItemValue>
+                                                {completedHabits}
+                                                <small> / {todayHabits.length}</small>
+                                            </ProgressItemValue>
+                                        </ProgressItemHead>
+                                        <ProgressItemTrack $bg={colors.primaryLight}>
+                                            <ProgressItemFill $color={colors.primary} $pct={disciplineScore} />
+                                        </ProgressItemTrack>
+                                    </ProgressItem>
+
+                                    <ProgressItem>
+                                        <ProgressItemHead>
+                                            <ProgressItemName $color={colors.mission}>Missiyalar</ProgressItemName>
+                                            <ProgressItemValue>
+                                                {todayMissions.length === 0 ? (
+                                                    <small>bugun yo'q</small>
+                                                ) : (
+                                                    <>
+                                                        {completedMissions}
+                                                        <small> / {todayMissions.length}</small>
+                                                    </>
+                                                )}
+                                            </ProgressItemValue>
+                                        </ProgressItemHead>
+                                        <ProgressItemTrack $bg={colors.missionLight}>
+                                            <ProgressItemFill $color={colors.mission} $pct={missionScore} />
+                                        </ProgressItemTrack>
+                                    </ProgressItem>
+
+                                    <DisciplineSub $done={allDoneToday}>
+                                        {allDoneToday
+                                            ? "✓ Bugun hammasi bajarildi!"
+                                            : "Qoldi: " +
+                                              [
+                                                  habitsLeft > 0 && `${habitsLeft} odat`,
+                                                  missionsLeft > 0 && `${missionsLeft} missiya`,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(" · ")}
                                     </DisciplineSub>
-                                </div>
+                                </DisciplineBody>
                             </DisciplineCardWrap>
 
                             <StatCardWrap>
                                 <StatHead>
                                     <StatLabel>NAVBATDAGI ISH</StatLabel>
                                     <StatIconBox $bg={tokens.colors.amberSoft}>
-                                        <Clock3 size={18} color={tokens.colors.amber} />
+                                        <Clock3 size={20} color={tokens.colors.amber} />
                                     </StatIconBox>
                                 </StatHead>
-                                <StatValue style={{ fontSize: 17 }}>
+                                <StatValue style={{ fontSize: 22 }}>
                                     {nextUpItem
                                         ? `${nextUpItem.icon ? nextUpItem.icon + " " : ""}${nextUpItem.title}`
                                         : "Reja tugadi"}
@@ -670,7 +719,7 @@ const Dashboard = () => {
                                 <StatHead>
                                     <StatLabel>HAFTALIK O'ZGARISH</StatLabel>
                                     <StatIconBox $bg={tokens.colors.amberSoft}>
-                                        <TrendingUp size={18} color={tokens.colors.amber} />
+                                        <TrendingUp size={20} color={tokens.colors.amber} />
                                     </StatIconBox>
                                 </StatHead>
                                 <StatValue>{currentWeekPct !== null ? `${currentWeekPct}%` : "—"}</StatValue>
@@ -781,7 +830,7 @@ const Dashboard = () => {
                             </Col>
 
                             <Col>
-                                <SectionCard style={{ padding: "20px 24px" }}>
+                                <SectionCard style={{ padding: "20px 24px" }} $prop="weekly_progress">
                                     <WeeklyHeader>
                                         <WeeklyTitle>Haftalik progress</WeeklyTitle>
                                         <LegendRow>
@@ -825,7 +874,7 @@ const Dashboard = () => {
                                     </InsightLink>
                                 </InsightBox>
 
-                                <SectionCard>
+                                <MissionsCard $prop="mission_card">
                                     <SectionHeader>
                                         <div>
                                             <SectionTitle>Bugungi missiyalar</SectionTitle>
@@ -835,7 +884,7 @@ const Dashboard = () => {
                                             {completedMissions}/{todayMissions.length}
                                         </CountBadge>
                                     </SectionHeader>
-                                    <SectionBody>
+                                    <MissionsBody>
                                         {todayMissions.length === 0 ? (
                                             <EmptyState>
                                                 <EmptyIcon>✦</EmptyIcon>
@@ -871,8 +920,8 @@ const Dashboard = () => {
                                                 </Row>
                                             ))
                                         )}
-                                    </SectionBody>
-                                </SectionCard>
+                                    </MissionsBody>
+                                </MissionsCard>
                             </Col>
                         </MainGrid>
 
@@ -949,13 +998,17 @@ const Dashboard = () => {
     );
 };
 
-const DisciplineRing = ({ score }) => {
+// Ikki halqa: tashqisi — bugungi odatlar (intizom), ichkisi — bugungi missiyalar.
+// Hajm o'zgarmaydi (120px), ichki halqa tashqisining ichiga joylashadi.
+const DisciplineRing = ({ score, missionScore = 0, hasMissions = false }) => {
     const size = 120;
-    const radius = 51;
-    const strokeWidth = 8;
+    const outerR = 52;
+    const outerW = 8;
+    const innerR = 40;
+    const innerW = 7;
 
-    const circumference = 2 * Math.PI * radius;
-    const strokeDash = (score / 100) * circumference;
+    const outerLen = 2 * Math.PI * outerR;
+    const innerLen = 2 * Math.PI * innerR;
 
     return (
         <svg
@@ -963,52 +1016,55 @@ const DisciplineRing = ({ score }) => {
             height={size}
             viewBox="0 0 120 120"
             style={{ flexShrink: 0 }}
+            role="img"
+            aria-label={`Odatlar ${score}%, missiyalar ${hasMissions ? missionScore + "%" : "yo'q"}`}
         >
-            {/* Background ring */}
-            <circle
+            {/* Tashqi: odatlar */}
+            <circle cx="60" cy="60" r={outerR} fill="none" stroke={colors.primaryLight} strokeWidth={outerW} />
+            {score > 0 && <circle
                 cx="60"
                 cy="60"
-                r={radius}
-                fill="none"
-                stroke={colors.primaryLight}
-                strokeWidth={strokeWidth}
-            />
-
-            {/* Progress ring */}
-            <circle
-                cx="60"
-                cy="60"
-                r={radius}
+                r={outerR}
                 fill="none"
                 stroke={colors.primary}
-                strokeWidth={strokeWidth}
+                strokeWidth={outerW}
                 strokeLinecap="round"
-                strokeDasharray={`${strokeDash} ${circumference}`}
+                strokeDasharray={`${(score / 100) * outerLen} ${outerLen}`}
                 transform="rotate(-90 60 60)"
-                style={{
-                    transition: "stroke-dasharray 0.8s ease",
-                }}
-            />
+                style={{ transition: "stroke-dasharray 0.8s ease" }}
+            />}
 
-            {/* Score */}
+            {/* Ichki: missiyalar */}
+            <circle cx="60" cy="60" r={innerR} fill="none" stroke={colors.missionLight} strokeWidth={innerW} />
+            {hasMissions && missionScore > 0 && <circle
+                cx="60"
+                cy="60"
+                r={innerR}
+                fill="none"
+                stroke={colors.mission}
+                strokeWidth={innerW}
+                strokeLinecap="round"
+                strokeDasharray={`${(missionScore / 100) * innerLen} ${innerLen}`}
+                transform="rotate(-90 60 60)"
+                style={{ transition: "stroke-dasharray 0.8s ease" }}
+            />}
+
             <text
                 x="60"
-                y="57"
+                y="59"
                 textAnchor="middle"
-                fontSize="21"
+                fontSize="18"
                 fontWeight="700"
                 fill={colors.text}
                 fontFamily="JetBrains Mono, monospace"
             >
                 {score}%
             </text>
-
-            {/* Label */}
             <text
                 x="60"
-                y="74"
+                y="73"
                 textAnchor="middle"
-                fontSize="10"
+                fontSize="9"
                 fill={colors.textSubtle}
                 fontFamily="Inter, sans-serif"
             >

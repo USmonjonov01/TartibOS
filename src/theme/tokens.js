@@ -41,6 +41,10 @@ const light = {
     steelPast: "#5F6B82",
     steelPastSoft: "rgba(95, 107, 130, 0.10)",
 
+    // Missiya — intizom (primary) halqasidan ajralib turadigan sokin teal
+    mission: "#1F8F95",
+    missionSoft: "rgba(31, 143, 149, 0.12)",
+
     success: "#3E8F63",
     successSoft: "rgba(62, 143, 99, 0.10)",
 
@@ -73,6 +77,9 @@ const dark = {
     steelPast: "#6B7B99",
     steelPastSoft: "rgba(107, 123, 153, 0.16)",
 
+    mission: "#4DB6C9",
+    missionSoft: "rgba(77, 182, 201, 0.16)",
+
     success: "#3AA872",
     successSoft: "rgba(58, 168, 114, 0.14)",
 
@@ -98,6 +105,8 @@ const cssVarColors = {
     amberStrong: "var(--amber-strong)",
     steelPast: "var(--steel-past)",
     steelPastSoft: "var(--steel-past-soft)",
+    mission: "var(--mission)",
+    missionSoft: "var(--mission-soft)",
     success: "var(--success)",
     successSoft: "var(--success-soft)",
     danger: "var(--danger)",

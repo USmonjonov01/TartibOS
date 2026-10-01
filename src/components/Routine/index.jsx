@@ -54,6 +54,7 @@ import {
     PrimaryButton,
     SecondaryButton,
     colors,
+    MainList,
 } from "./style";
 
 // Kategoriyalar va ularga mos emoji — Figma dizayni bilan bir xil (design reference)
@@ -277,64 +278,67 @@ const Routine = () => {
                             </PrimaryButton>
                         </EmptyState>
                     ) : (
-                        <List>
-                            {filtered.map((routine) => {
-                                const priorityStyle = PRIORITY_COLORS[routine.priority] || PRIORITY_COLORS.ortacha;
-                                const duration = getDuration(routine.start, routine.end);
-                                return (
-                                    <RoutineRow key={routine.id} $pending={removingId === routine.id}>
-                                        <RoutineIcon>
-                                            {routine.icon || CATEGORY_ICONS[routine.category] || "✦"}
-                                        </RoutineIcon>
-                                        <RoutineBody>
-                                            <RoutineTitleRow>
-                                                <RoutineName>{routine.title}</RoutineName>
-                                                {routine.priority && (
-                                                    <PriorityBadge $color={priorityStyle.color} $bg={priorityStyle.bg}>
-                                                        {PRIORITY_LABELS[routine.priority] || routine.priority}
-                                                    </PriorityBadge>
-                                                )}
-                                            </RoutineTitleRow>
-                                            <RoutineMetaRow>
-                                                {routine.start && (
-                                                    <TimeTag>
-                                                        <Clock size={12} />
-                                                        {routine.start} – {routine.end}
-                                                        {duration && <span>({duration})</span>}
-                                                    </TimeTag>
-                                                )}
-                                                <DaysRow>
-                                                    {DAY_ORDER.map((day, i) => (
-                                                        <DayChip key={day} $active={(routine.days || []).includes(day)}>
-                                                            {DAY_LABELS_UZ[i]}
-                                                        </DayChip>
-                                                    ))}
-                                                </DaysRow>
-                                                {routine.versions > 1 && (
-                                                    <VersionTag>
-                                                        <History size={11} />
-                                                        {routine.versions} marta o'zgartirildi
-                                                    </VersionTag>
-                                                )}
-                                            </RoutineMetaRow>
-                                        </RoutineBody>
-                                        <RoutineActions>
-                                            <IconButton onClick={() => openEdit(routine)} disabled={removingId === routine.id}>
-                                                <Edit2 size={15} />
-                                            </IconButton>
-                                            <IconButton
-                                                $danger
-                                                onClick={() => handleRemove(routine)}
-                                                disabled={removingId === routine.id}
-                                            >
-                                                <Trash2 size={15} />
-                                            </IconButton>
-                                        </RoutineActions>
-                                    </RoutineRow>
-                                );
-                            })}
-                        </List>
+                        <MainList>
+                            <List>
+                                {filtered.map((routine) => {
+                                    const priorityStyle = PRIORITY_COLORS[routine.priority] || PRIORITY_COLORS.ortacha;
+                                    const duration = getDuration(routine.start, routine.end);
+                                    return (
+                                        <RoutineRow key={routine.id} $pending={removingId === routine.id}>
+                                            <RoutineIcon>
+                                                {routine.icon || CATEGORY_ICONS[routine.category] || "✦"}
+                                            </RoutineIcon>
+                                            <RoutineBody>
+                                                <RoutineTitleRow>
+                                                    <RoutineName>{routine.title}</RoutineName>
+                                                    {routine.priority && (
+                                                        <PriorityBadge $color={priorityStyle.color} $bg={priorityStyle.bg}>
+                                                            {PRIORITY_LABELS[routine.priority] || routine.priority}
+                                                        </PriorityBadge>
+                                                    )}
+                                                </RoutineTitleRow>
+                                                <RoutineMetaRow>
+                                                    {routine.start && (
+                                                        <TimeTag>
+                                                            <Clock size={12} />
+                                                            {routine.start} – {routine.end}
+                                                            {duration && <span>({duration})</span>}
+                                                        </TimeTag>
+                                                    )}
+                                                    <DaysRow>
+                                                        {DAY_ORDER.map((day, i) => (
+                                                            <DayChip key={day} $active={(routine.days || []).includes(day)}>
+                                                                {DAY_LABELS_UZ[i]}
+                                                            </DayChip>
+                                                        ))}
+                                                    </DaysRow>
+                                                    {routine.versions > 1 && (
+                                                        <VersionTag>
+                                                            <History size={11} />
+                                                            {routine.versions} marta o'zgartirildi
+                                                        </VersionTag>
+                                                    )}
+                                                </RoutineMetaRow>
+                                            </RoutineBody>
+                                            <RoutineActions>
+                                                <IconButton onClick={() => openEdit(routine)} disabled={removingId === routine.id}>
+                                                    <Edit2 size={15} />
+                                                </IconButton>
+                                                <IconButton
+                                                    $danger
+                                                    onClick={() => handleRemove(routine)}
+                                                    disabled={removingId === routine.id}
+                                                >
+                                                    <Trash2 size={15} />
+                                                </IconButton>
+                                            </RoutineActions>
+                                        </RoutineRow>
+                                    );
+                                })}
+                            </List>
+                        </MainList>
                     )}
+
                 </>
             )}
 

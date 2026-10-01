@@ -5,7 +5,7 @@ import { tokens } from "../../theme/tokens";
 import { useGoals, getGoalLevel, getGoalStage } from "../../context/goals";
 import {
     StatPillRow,
-    StatPill,
+    CompactPill,
     LevelPillTrack,
     LevelPillCard,
     LevelPillIndex,
@@ -50,11 +50,11 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                 {activeGoals.length === 0 ? (
                     <LevelPillCard $clickable onClick={() => navigate("/roadmap")} title="Yo'l xaritangizni boshlang">
                         <PillIconBox $bg={tokens.colors.amberSoft}>
-                            <Mountain size={14} color={tokens.colors.amber} />
+                            <Mountain size={20} color={tokens.colors.amber} />
                         </PillIconBox>
                         <PillBody>
                             <PillValue>Level 1</PillValue>
-                            <PillLabel>Daraja</PillLabel>
+                            <PillLabel $wide>Daraja</PillLabel>
                         </PillBody>
                     </LevelPillCard>
                 ) : (
@@ -73,7 +73,7 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                                 </PillIconBox>
                                 <PillBody>
                                     <PillValue>Level {level}</PillValue>
-                                    <PillLabel>{stage || goal.title}</PillLabel>
+                                    <PillLabel $wide>{stage || goal.title}</PillLabel>
                                 </PillBody>
                                 {activeGoals.length > 1 && (
                                     <LevelPillIndex>
@@ -86,7 +86,7 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                 )}
             </LevelPillTrack>
 
-            <StatPill title="TartibOS bilan — ro'yxatdan o'tgan kundan buyon izchil kunlar">
+            <CompactPill title="TartibOS bilan — ro'yxatdan o'tgan kundan buyon izchil kunlar">
                 <PillIconBox $bg={tokens.colors.amberSoft}>
                     <Flame size={14} color={tokens.colors.amber} />
                 </PillIconBox>
@@ -94,9 +94,9 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                     <PillValue>{streakDays} kun</PillValue>
                     <PillLabel>Streak</PillLabel>
                 </PillBody>
-            </StatPill>
+            </CompactPill>
 
-            <StatPill
+            <CompactPill
                 $clickable
                 onClick={() => navigate("/missions")}
                 title={missionsTitle}
@@ -110,7 +110,7 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                     </PillValue>
                     <PillLabel>Missiya</PillLabel>
                 </PillBody>
-            </StatPill>
+            </CompactPill>
         </StatPillRow>
     );
 }

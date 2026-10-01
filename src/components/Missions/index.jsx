@@ -7,6 +7,7 @@ import {
     X,
     Ban,
     Trash2,
+    Pencil,
     AlertCircle,
 } from "lucide-react";
 import { useUser } from "../../context/users";
@@ -39,6 +40,7 @@ import {
     MetaTag,
     RemoveButton,
     CancelButton,
+    EditButton,
     RowActions,
     EmptyState,
     EmptyIcon,
@@ -121,6 +123,7 @@ const Missions = () => {
 
     const [activeScope, setActiveScope] = useState("bugun");
     const [showModal, setShowModal] = useState(false);
+    const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(() => emptyForm("bugun", todayStr));
     const [formError, setFormError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
@@ -244,7 +247,25 @@ const Missions = () => {
     };
 
     const openModal = () => {
+        setEditingId(null);
         setForm(emptyForm(activeScope === "kechikkan" ? "bugun" : activeScope, todayStr));
+        setFormError(null);
+        setShowModal(true);
+    };
+
+    const openEdit = (mission) => {
+        const scope = SCOPES.includes(mission.scope) ? mission.scope : "bugun";
+        setEditingId(mission.id);
+        setForm({
+            title: mission.title || "",
+            date: mission.date || todayStr,
+            start: mission.start || "12:00",
+            priority: mission.priority || "ortacha",
+            scope,
+            notes: mission.notes || "",
+            difficulty: mission.difficulty || 3,
+            estimateMin: mission.estimateMin ?? 30,
+        });
         setFormError(null);
         setShowModal(true);
     };
@@ -252,6 +273,7 @@ const Missions = () => {
     const closeModal = () => {
         if (submitting) return;
         setShowModal(false);
+        setEditingId(null);
     };
 
     const submitMission = async (e) => {
@@ -265,7 +287,7 @@ const Missions = () => {
         setSubmitting(true);
         setFormError(null);
         try {
-            const { data } = await missionApi.post("/missions", {
+            const payload = {
                 title: form.title.trim(),
                 notes: form.notes.trim() || null,
                 priority: form.priority,
@@ -274,7 +296,21 @@ const Missions = () => {
                 start: form.start || "12:00",
                 difficulty: Number(form.difficulty) || 3,
                 estimateMin: Number(form.estimateMin) || 0,
-            });
+            };
+
+            if (editingId) {
+                const { data } = await missionApi.put(`/missions/${editingId}`, payload);
+                const updated = data.mission || data;
+                setMissions((prev) =>
+                    prev.map((x) => (x.id === editingId ? { ...x, ...updated } : x))
+                );
+                setActiveScope(getMissionScope({ ...updated, scope: payload.scope }, todayStr));
+                setShowModal(false);
+                setEditingId(null);
+                return;
+            }
+
+            const { data } = await missionApi.post("/missions", payload);
             const created = data.mission || data;
             setMissions((prev) => [...prev, created]);
             setActiveScope(form.scope);
@@ -299,7 +335,7 @@ const Missions = () => {
                     <Subtitle>Maqsadlaringizni boshqaring</Subtitle>
                 </div>
                 <AddButton onClick={openModal}>
-                    <Plus size={16} />
+                    <Plus size={18} />
                     Yangi missiya
                 </AddButton>
             </HeaderRow>
@@ -395,14 +431,17 @@ const Missions = () => {
                                         </MissionBody>
 
                                         <RowActions>
+                                            <EditButton onClick={() => openEdit(mission)} title="Tahrirlash">
+                                                <Pencil size={17} color={colors.textMuted} />
+                                            </EditButton>
                                             <CancelButton
                                                 onClick={() => openCancel(mission)}
                                                 title="Bekor qilish"
                                             >
-                                                <Ban size={14} color={colors.warning} />
+                                                <Ban size={17} color={colors.warning} />
                                             </CancelButton>
                                             <RemoveButton onClick={() => removeMission(mission)} title="O'chirish">
-                                                <Trash2 size={14} color={colors.textMuted} />
+                                                <Trash2 size={17} color={colors.textMuted} />
                                             </RemoveButton>
                                         </RowActions>
                                     </MissionRow>
@@ -418,7 +457,7 @@ const Missions = () => {
                     <ModalBox onClick={(e) => e.stopPropagation()}>
                         <ModalPad>
                             <ModalHeader>
-                                <ModalTitle>Yangi missiya</ModalTitle>
+                                <ModalTitle>{editingId ? "Missiyani tahrirlash" : "Yangi missiya"}</ModalTitle>
                                 <CloseButton onClick={closeModal}>
                                     <X size={20} color={colors.textMuted} />
                                 </CloseButton>

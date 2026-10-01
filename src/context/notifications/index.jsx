@@ -95,7 +95,8 @@ export const NotificationsProvider = ({ children }) => {
         if (!user) return;
         try {
             const { data } = await missionApi.get("/missions", { meta: { silent: true } });
-            setMissions(filterByOwner(data, user.id).filter((m) => !m.__container));
+            const rawMissions = data?.missions || data || [];
+            setMissions(filterByOwner(rawMissions, user.id).filter((m) => !m.__container));
         } catch {
             // tarmoq xatosi MessagesProvider orqali allaqachon ko'rsatiladi
         }

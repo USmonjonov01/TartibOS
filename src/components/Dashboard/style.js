@@ -18,6 +18,8 @@ export const colors = {
     textMuted: tokens.colors.textSecondary,
     textSubtle: tokens.colors.textMuted,
     hover: tokens.colors.surfaceRaised,
+    mission: tokens.colors.mission,
+    missionLight: tokens.colors.missionSoft,
 };
 
 export const Wrapper = styled.div`
@@ -86,7 +88,7 @@ export const Card = styled.div`
     background: ${tokens.colors.surface};
     border: 1px solid ${colors.border};
     border-radius: ${tokens.radius.md};
-    padding: 24px;
+    padding: 18px;
 
     @media (max-width: 480px) {
         padding: 18px;
@@ -121,7 +123,9 @@ export const DisciplineSub = styled.div`
     color: ${(p) => (p.$done ? colors.success : colors.textMuted)};
 `;
 
-export const StatCardWrap = styled(Card)``;
+export const StatCardWrap = styled(Card)`
+position: relative;
+`;
 
 export const StatHead = styled.div`
     display: flex;
@@ -146,7 +150,7 @@ export const StatIconBox = styled.div`
 `;
 
 export const StatValue = styled.div`
-    font-size: 36px;
+    font-size: 40px;
     font-weight: 700;
     color: ${colors.text};
     font-family: ${tokens.font.mono};
@@ -154,7 +158,7 @@ export const StatValue = styled.div`
 `;
 
 export const StatSub = styled.div`
-    font-size: 13px;
+    font-size: 14px;
     color: ${(p) => p.$color};
     font-weight: 500;
 `;
@@ -174,7 +178,8 @@ export const StatPillRow = styled.div`
 
     @media (max-width: 560px) {
         width: 100%;
-        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 8px;
     }
 `;
 
@@ -197,7 +202,7 @@ export const StatPill = styled.div`
     }
 
     @media (max-width: 560px) {
-        flex: 1 1 0;
+        flex: 0 0 auto;
         min-width: 0;
     }
 `;
@@ -213,7 +218,7 @@ export const LevelPillTrack = styled.div`
     display: flex;
     align-items: stretch;
     gap: 5px;
-    max-width: 155px;
+    max-width: 200px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
@@ -225,19 +230,20 @@ export const LevelPillTrack = styled.div`
   
 
     @media (max-width: 560px) {
-        max-width: 100%;
-        flex: 1 1 0;
+        max-width: none;
+        flex: 1 1 auto;
+        min-width: 0;
     }
 `;
 
 export const LevelPillCard = styled(StatPill)`
     position: relative;
-    flex: 0 0 128px;
-    min-width: 150px;
+    flex: 0 0 100%;
+    min-width: 0;
     scroll-snap-align: start;
 
     @media (max-width: 560px) {
-        flex: 0 0 128px;
+        flex: 0 0 100%;
     }
 `;
 
@@ -297,7 +303,123 @@ export const PillLabel = styled.div`
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 110px;
+    max-width: ${(p) => (p.$wide ? "100%" : "110px")};
+
+    @media (max-width: 560px) {
+        ${(p) =>
+            p.$wide &&
+            `
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            line-height: 1.25;
+        `}
+    }
+`;
+
+/* Streak va Missiya — ixcham holat: kichik ekranlarda faqat icon + qiymat,
+   label yashiriladi (to'liq matn tooltip'da qoladi). Shunda Level kartasi
+   asosiy joyni egallab, o'qilishi mumkin bo'lib turadi. */
+export const CompactPill = styled(StatPill)`
+    @media (max-width: 900px) {
+        min-width: 0;
+        padding: 0 12px;
+        gap: 8px;
+
+        ${PillLabel} {
+            display: none;
+        }
+    }
+
+    /* Telefon: faqat icon + qiymat, juda ixcham — Level kartasiga ko'proq joy */
+    @media (max-width: 560px) {
+        padding: 0 9px;
+        gap: 6px;
+
+        ${PillIconBox} {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+        }
+
+        ${PillValue} {
+            font-size: 14px;
+        }
+    }
+`;
+
+/* Intizom kartasi: halqalar yonida har bir halqaga bitta qator —
+   rangli nuqta + nom + qiymat, tagida ingichka progress. Halqa rangi
+   bilan qator rangi bir xil, shuning uchun alohida legend kerak emas. */
+export const DisciplineBody = styled.div`
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+`;
+
+export const ProgressItem = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+`;
+
+export const ProgressItemHead = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+`;
+
+export const ProgressItemName = styled.span`
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: ${colors.textMuted};
+    white-space: nowrap;
+
+    &::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: ${(p) => p.$color};
+        flex-shrink: 0;
+    }
+`;
+
+export const ProgressItemValue = styled.span`
+    font-family: ${tokens.font.mono};
+    font-size: 17px;
+    font-weight: 700;
+    color: ${colors.text};
+    white-space: nowrap;
+
+    small {
+        font-family: ${tokens.font.body};
+        font-size: 12px;
+        font-weight: 500;
+        color: ${colors.textSubtle};
+    }
+`;
+
+export const ProgressItemTrack = styled.div`
+    height: 4px;
+    border-radius: 2px;
+    background: ${(p) => p.$bg};
+    overflow: hidden;
+`;
+
+export const ProgressItemFill = styled.div`
+    height: 100%;
+    border-radius: 2px;
+    background: ${(p) => p.$color};
+    width: ${(p) => p.$pct}%;
+    transition: width 0.6s ease;
 `;
 
 /* --- Bosh sahifadagi 3 ta qo'shimcha kuzatuv: Navbatdagi ish, Haftalik
@@ -369,9 +491,12 @@ export const InsightActionBtn = styled.button`
     border: 1px solid ${tokens.colors.amber};
     background: ${tokens.colors.amberSoft};
     color: ${colors.text};
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
 
     &:hover {
         opacity: 0.85;
@@ -401,6 +526,19 @@ export const SectionCard = styled.div`
     border-radius: ${tokens.radius.md};
     max-height: 660px;
     height: 100%;
+
+    ${({ $prop }) => {
+        switch ($prop) {
+            case "weekly_progress":
+                return {
+                    height: "180px"
+                }
+            case "mission_card":
+                return {
+                    height: "180px"
+                }
+        }
+    }}
 `;
 
 export const SectionHeader = styled.div`
@@ -463,6 +601,28 @@ export const SectionBody = styled.div`
 
     @media (max-width: 560px) {
         max-height: 340px;
+    }
+`;
+
+/* Bugungi missiyalar kartasi: missiyalar ko'payib ketsa karta cho'zilib
+   UI buzilmasin — ro'yxatning o'zi ichkarida scroll bo'ladi, sarlavha
+   esa joyida qoladi. */
+export const MissionsCard = styled(SectionCard)`
+    height: 100%;
+    max-height: 250px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+`;
+
+export const MissionsBody = styled(SectionBody)`
+    height: 100%;
+    max-height: 300px;
+    overscroll-behavior: contain;
+
+    @media (max-width: 560px) {
+        max-height: 260px;
     }
 `;
 
