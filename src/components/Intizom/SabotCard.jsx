@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, Box, sabotChanged } from "./ui";
+import { Button, Card, Progress, Typography } from "antd";
+import { api, sabotChanged, cardStyle } from "./ui";
 import { routineApi, missionApi, goalApi } from "../../axios";
 
 export default function SabotCard({ onClick }) {
@@ -32,19 +33,19 @@ export default function SabotCard({ onClick }) {
     const max = d.level >= d.maxLevel;
 
     return (
-        <Box>
-            <h3>Intizom darajasi {d.level} · {d.rank}</h3>
-            <progress
-                style={{ width: "100%" }}
-                value={max ? 1 : d.levelXp}
-                max={max ? 1 : d.levelNeed}
-                aria-label="Keyingi darajagacha"
-            />
-            <p>
-                {max ? "Eng yuqori daraja" : `${d.levelXp} / ${d.levelNeed} sabot`} · Bugun +{d.today.earned}
-                {d.today.penalty ? `, −${Math.abs(d.today.penalty)}` : ""} (chegara {d.today.cap})
-            </p>
-            {onClick && <button type="button" onClick={onClick}>Chellenj, pomodoro, namoz →</button>}
-        </Box>
+        <Card title={`Intizom darajasi ${d.level} · ${d.rank}`} style={cardStyle}>
+            <Progress percent={max ? 100 : Math.floor((d.levelXp / d.levelNeed) * 100)} />
+            <Typography.Paragraph type="secondary">
+                {max ? "Eng yuqori daraja" : `Keyingi darajagacha ${d.levelNeed - d.levelXp} sabot`} · Bugun +{d.today.earned}
+                {d.today.penalty ? `, −${Math.abs(d.today.penalty)}` : ""} (kunlik chegara {d.today.cap})
+            </Typography.Paragraph>
+            {onClick ? (
+                <Button onClick={onClick}>Chellenj va pomodoro</Button>
+            ) : (
+                <Typography.Text type="secondary">
+                    Sabot odat, missiya, bosqich, chellenj va pomodoro bajarganda beriladi.
+                </Typography.Text>
+            )}
+        </Card>
     );
 }

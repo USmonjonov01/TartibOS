@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, Box, errorText, sabotChanged } from "./ui";
+import { Alert, Button, Card, Flex, Progress, Segmented, Typography } from "antd";
+import { api, errorText, sabotChanged, cardStyle } from "./ui";
 
 export default function Pomodoro() {
     const [session, setSession] = useState(null);
@@ -72,26 +73,34 @@ export default function Pomodoro() {
     const left = Math.max(0, Math.ceil((endAt - now) / 1000));
 
     return (
-        <Box>
-            <h3>Pomodoro</h3>
+        <Card title="Pomodoro: diqqat taymeri" style={cardStyle}>
+            <Typography.Paragraph type="secondary">
+                Vaqtni tanlang va bitta ishga e'tibor qarating. Tugagach "Yakunlash"ni bosing.
+            </Typography.Paragraph>
             {session ? (
-                <>
-                    <h1 style={{ margin: 0 }}>
-                        {String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}
-                    </h1>
-                    <button type="button" disabled={busy || left > 0} onClick={finish}>Yakunlash</button>
-                    <button type="button" disabled={busy} onClick={cancel}>Bekor qilish</button>
-                </>
+                <Flex vertical align="center" gap={12}>
+                    <Progress
+                        type="circle"
+                        percent={100 - (left / (session.plannedMin * 60)) * 100}
+                        format={() => `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`}
+                    />
+                    <Flex gap={8}>
+                        <Button type="primary" disabled={left > 0} loading={busy} onClick={finish}>Yakunlash</Button>
+                        <Button disabled={busy} onClick={cancel}>Bekor qilish</Button>
+                    </Flex>
+                </Flex>
             ) : (
-                <>
-                    <select aria-label="Davomiyligi" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-                        {[15, 25, 45, 60, 90].map((m) => <option key={m} value={m}>{m} daqiqa</option>)}
-                    </select>
-                    <button type="button" disabled={busy} onClick={start}>Boshlash</button>
-                </>
+                <Flex gap={8} wrap>
+                    <Segmented
+                        value={minutes}
+                        onChange={setMinutes}
+                        options={[15, 25, 45, 60].map((m) => ({ value: m, label: `${m} daq` }))}
+                    />
+                    <Button type="primary" loading={busy} onClick={start}>Boshlash</Button>
+                </Flex>
             )}
-            {today && <p>Bugun: {today.count} ta, {today.minutes} daqiqa</p>}
-            {error && <p role="alert">{error}</p>}
-        </Box>
+            {today && <Typography.Paragraph type="secondary">Bugun: {today.count} ta, {today.minutes} daqiqa</Typography.Paragraph>}
+            {error && <Alert type="error" message={error} />}
+        </Card>
     );
 }

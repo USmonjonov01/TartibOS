@@ -16,6 +16,7 @@ const NotificationsContext = createContext(null);
 const POLL_MS = 45_000;
 
 const TYPE_META = {
+    challenge: { antType: "info", title: "🎯 Bugungi chellenj" },
     "mission-due": { antType: "info", title: "⏰ Missiya vaqti keldi" },
     "mission-completed": { antType: "success", title: "✅ Missiya bajarildi" },
     "habit-missed": { antType: "warning", title: "⌛ Odat muddati o'tdi" },
@@ -237,6 +238,17 @@ export const NotificationsProvider = ({ children }) => {
         [pushNotification, user]
     );
 
+    const notifyChallenge = useCallback(
+        (challenge, date) => {
+            if (!user) return;
+            pushNotification("challenge", {
+                description: `${challenge.title} (+${challenge.xp} sabot). Intizom sahifasida qabul qiling.`,
+                dedupeKey: `challenge:${user.id}:${date}`,
+            });
+        },
+        [pushNotification, user]
+    );
+
     const markAllRead = useCallback(() => {
         setHistory((prev) => {
             const next = prev.map((n) => ({ ...n, read: true }));
@@ -248,8 +260,8 @@ export const NotificationsProvider = ({ children }) => {
     const unreadCount = useMemo(() => history.filter((n) => !n.read).length, [history]);
 
     const value = useMemo(
-        () => ({ history, unreadCount, markAllRead, notifyMissionCompleted, notifyGoalLevelUp }),
-        [history, unreadCount, markAllRead, notifyMissionCompleted, notifyGoalLevelUp]
+        () => ({ history, unreadCount, markAllRead, notifyMissionCompleted, notifyGoalLevelUp, notifyChallenge }),
+        [history, unreadCount, markAllRead, notifyMissionCompleted, notifyGoalLevelUp, notifyChallenge]
     );
 
     return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;

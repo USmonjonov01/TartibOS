@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { api, Box, errorText } from "./ui";
-
-const NAMES = { fajr: "Bomdod", sunrise: "Quyosh", dhuhr: "Peshin", asr: "Asr", maghrib: "Shom", isha: "Xufton" };
+import { Alert, Card, Select, Switch, Table, Typography } from "antd";
+import { api, errorText, cardStyle } from "./ui";
 
 export default function Prayer() {
     const [settings, setSettings] = useState(null);
     const [regions, setRegions] = useState([]);
-    const [times, setTimes] = useState(null);
     const [ramadan, setRamadan] = useState(null);
     const [error, setError] = useState("");
 
@@ -25,12 +23,8 @@ export default function Prayer() {
     useEffect(() => {
         if (!enabled || !region) return undefined;
         let active = true;
-        Promise.all([api.get("/prayer/today"), api.get("/prayer/ramadan")])
-            .then(([t, r]) => {
-                if (!active) return;
-                setTimes(t.data.today);
-                setRamadan(r.data.ramadan);
-            })
+        api.get("/prayer/ramadan")
+            .then((r) => active && setRamadan(r.data.ramadan))
             .catch((e) => active && setError(errorText(e)));
         return () => {
             active = false;
@@ -48,39 +42,40 @@ export default function Prayer() {
     };
 
     return (
-        <Box>
-            <h3>Namoz va Ramazon</h3>
-            {settings && (
-                <>
-                    <button type="button" onClick={() => save({ enabled: !enabled })}>{enabled ? "O'chirish" : "Yoqish"}</button>
-                    {enabled && (
-                        <select aria-label="Hudud" value={region || ""} onChange={(e) => save({ enabled: true, region: e.target.value })}>
-                            <option value="" disabled>Hududni tanlang</option>
-                            {regions.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-                        </select>
-                    )}
-                </>
-            )}
-            {enabled && region && times && (
-                <>
-                    {Object.entries(NAMES).map(([key, name]) => <p key={key}>{name}: <strong>{times[key]}</strong></p>)}
-                    <p>Hisoblangan vaqtlar. Diniy idora taqvimi bilan solishtiring.</p>
-                </>
+        <Card
+            title="Namoz va Ramazon"
+            style={cardStyle}
+            extra={settings && <Switch aria-label="Yoqish" checked={enabled} onChange={(v) => save({ enabled: v })} />}
+        >
+            <Typography.Paragraph type="secondary">
+                Yoqib, hududni tanlasangiz, vaqtlar Bosh sahifaning pastida turadi.
+            </Typography.Paragraph>
+            {enabled && (
+                <Select
+                    aria-label="Hudud"
+                    placeholder="Hududni tanlang"
+                    style={{ width: "100%", maxWidth: 280 }}
+                    value={region || undefined}
+                    onChange={(value) => save({ enabled: true, region: value })}
+                    options={regions.map((r) => ({ value: r.key, label: r.name }))}
+                />
             )}
             {enabled && region && ramadan && (
-                <details>
+                <details style={{ marginTop: 12 }}>
                     <summary>Ramazon taqvimi{ramadan.official ? "" : " (taxminiy sana)"}</summary>
-                    <table style={{ width: "100%", textAlign: "left" }}>
-                        <thead><tr><th>Kun</th><th>Sana</th><th>Saharlik</th><th>Iftorlik</th></tr></thead>
-                        <tbody>
-                            {ramadan.days.map((d) => (
-                                <tr key={d.date}><td>{d.day}</td><td>{d.date}</td><td>{d.saharlik}</td><td>{d.iftorlik}</td></tr>
-                            ))}
-                        </tbody>
-                    </table>
+                    <Table
+                        size="small"
+                        pagination={false}
+                        rowKey="date"
+                        dataSource={ramadan.days}
+                        columns={[["day", "Kun"], ["date", "Sana"], ["saharlik", "Saharlik"], ["iftorlik", "Iftorlik"]].map(
+                            ([key, title]) => ({ dataIndex: key, title })
+                        )}
+                        scroll={{ x: true }}
+                    />
                 </details>
             )}
-            {error && <p role="alert">{error}</p>}
-        </Box>
+            {error && <Alert type="error" message={error} />}
+        </Card>
     );
 }

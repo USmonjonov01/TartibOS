@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Dashboard from "../Dashboard";
 import SabotCard from "../Intizom/SabotCard";
+import PrayerBar from "./PrayerBar";
 
 export default function DashboardPage() {
     const navigate = useNavigate();
@@ -10,6 +11,7 @@ export default function DashboardPage() {
                 <SabotCard onClick={() => navigate("/intizom")} />
             </div>
             <Dashboard />
+            <PrayerBar />
         </>
     );
 }
