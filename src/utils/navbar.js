@@ -1,4 +1,5 @@
-import Dashboard from "../components/Dashboard"
+import DashboardPage from "../components/DashboardPage"
+import Intizom from "../components/Intizom"
 import History from "../components/History"
 import Roadmap from "../components/Roadmap"
 import Missions from "../components/Missions"
@@ -8,12 +9,13 @@ import Routine from "../components/Routine"
 import Statistics from "../components/Statistics"
 
 const Data = [
+    { id: 10, title: "Intizom", path: "/intizom", element: Intizom },
 
     {
         id: 2,
         title: "Dashboard",
         path: "/dashboard",
-        element: Dashboard
+        element: DashboardPage
     },
 
     {
