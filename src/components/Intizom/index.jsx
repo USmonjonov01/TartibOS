@@ -3,6 +3,7 @@ import SabotCard from "./SabotCard";
 import Challenges from "./Challenges";
 import Pomodoro from "./Pomodoro";
 import Prayer from "./Prayer";
+import Worship from "./Worship";
 
 export default function Intizom() {
     return (
@@ -11,6 +12,7 @@ export default function Intizom() {
             <SabotCard />
             <Challenges />
             <Pomodoro />
+            <Worship />
             <Prayer />
         </div>
     );

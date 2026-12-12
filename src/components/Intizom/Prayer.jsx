@@ -48,7 +48,7 @@ export default function Prayer() {
             extra={settings && <Switch aria-label="Yoqish" checked={enabled} onChange={(v) => save({ enabled: v })} />}
         >
             <Typography.Paragraph type="secondary">
-                Yoqib, hududni tanlasangiz, vaqtlar Bosh sahifaning pastida turadi.
+                Yoqib, hududni tanlasangiz, keyingi namoz Bosh sahifadagi kartada ko'rinadi.
             </Typography.Paragraph>
             {enabled && (
                 <Select

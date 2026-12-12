@@ -14,6 +14,7 @@ import {
     PillValue,
     PillLabel,
 } from "./style";
+import PrayerPill from "../DashboardPage/PrayerPill";
 
 // Dashboard header'ining o'ng tomonida, salomlashuv matni bilan bitta qatorda
 // (HeaderBlock'ning space-between'i orqali) turadigan pill'lar: Goal
@@ -111,6 +112,7 @@ function    GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 
                     <PillLabel>Missiya</PillLabel>
                 </PillBody>
             </CompactPill>
+            <PrayerPill />
         </StatPillRow>
     );
 }
