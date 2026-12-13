@@ -470,3 +470,81 @@ export const WideModalBox = styled.div`
     padding: 28px 28px 24px;
     box-sizing: border-box;
 `;
+/* --- Vaqt so'rovi, strategiya va bosqich tafsilotlari --- */
+
+export const DateInput = styled.input`
+    padding: 9px 12px;
+    font: inherit;
+    font-size: 14px;
+    border-radius: ${tokens.radius.md};
+    border: 1.5px solid ${colors.hairline};
+    background: ${colors.surface};
+    color: ${colors.textPrimary};
+`;
+
+export const StrategyBox = styled.section`
+    margin-bottom: 16px;
+    padding: 16px 18px;
+    border-radius: ${tokens.radius.lg};
+    border: 1px solid ${colors.hairline};
+    background: ${colors.surface};
+`;
+
+export const StrategyTitle = styled.h4`
+    margin: 14px 0 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: ${colors.amberStrong};
+`;
+
+export const StrategyText = styled.p`
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: ${colors.textPrimary};
+`;
+
+export const StrategyList = styled.ul`
+    margin: 4px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: ${colors.textSecondary};
+
+    li {
+        margin-bottom: 6px;
+    }
+
+    strong {
+        color: ${colors.textPrimary};
+    }
+`;
+
+export const Warning = styled.div`
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border-radius: ${tokens.radius.md};
+    background: ${colors.dangerSoft};
+    color: ${colors.danger};
+    font-size: 13px;
+    line-height: 1.5;
+`;
+
+export const StepMeta = styled.div`
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: ${colors.textSecondary};
+`;
+
+// Preview: strategiya + bosqichlar birga bitta scroll ichida
+export const PreviewScroll = styled.div`
+    max-height: 50vh;
+    overflow-y: auto;
+    padding-right: 4px;
+
+    ol {
+        max-height: none;
+        overflow: visible;
+    }
+`;
