@@ -61,13 +61,13 @@ export const GoalProvider = ({ children }) => {
     // description — ixtiyoriy: foydalanuvchi o'z hozirgi holatini yozgan
     // bo'lsa, AI shunga qarab boshlanish nuqtasini va bosqichlar chuqurligini
     // moslaydi (masalan "hozir junior frontend developerman").
-    const generateSteps = useCallback(async (title, description) => {
+    const generateSteps = useCallback(async (title, description, plan) => {
         const { data } = await goalApi.post(
             "/goals/generate",
-            { title, description },
+            { title, description, ...plan },
             { meta: { label: "AI yo'l xaritasi", silent: true } }
         );
-        return data.steps || [];
+        return { steps: data.steps || [], strategy: data.strategy || null };
     }, []);
 
     // Maqsadga mos kun tartibini AI tuzadi va serverning o'zi Routine
@@ -96,6 +96,14 @@ export const GoalProvider = ({ children }) => {
             payload: state.goals.map((g) => (g.id === goalId ? data.goal : g)),
         });
         return data.goal;
+    };
+
+    // Mavjud maqsadga strategiya tuzadi (bosqichlar o'zgarmaydi)
+    const createStrategy = async (goalId, plan) => {
+        const { data } = await goalApi.post(`/goals/${goalId}/strategy`, plan, {
+            meta: { label: "AI strategiya", silent: true },
+        });
+        dispatch({ type: "GOAL_SUCCESS", payload: state.goals.map((g) => (g.id === goalId ? data.goal : g)) });
     };
 
     const deleteGoal = async (goalId) => {
@@ -178,6 +186,7 @@ export const GoalProvider = ({ children }) => {
                 generateRoutine,
                 createGoal,
                 updateGoal,
+                createStrategy,
                 deleteGoal,
                 addStep,
                 updateStep,

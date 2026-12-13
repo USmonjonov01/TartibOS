@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, Plus, Milestone, Archive } from
 import { useGoals } from "../../context/goals";
 import StaircaseScene from "./StaircaseScene";
 import GoalWizard from "../GoalWizard";
+import GoalPlan from "./GoalPlan";
 import { WideModalBox } from "../GoalWizard/style";
 import {
     Wrapper,
@@ -46,6 +47,7 @@ function Roadmap() {
         updateStep,
         deleteStep,
         toggleStep,
+        createStrategy,
     } = useGoals();
     const navigate = useNavigate();
     const [activeIndex, setActiveIndex] = useState(0);
@@ -134,6 +136,14 @@ function Roadmap() {
                             ))}
                         </CarouselTrack>
                     </CarouselViewport>
+
+                    {activeGoals[activeIndex] && (
+                        <GoalPlan
+                            key={activeGoals[activeIndex].id}
+                            goal={activeGoals[activeIndex]}
+                            onCreate={createStrategy}
+                        />
+                    )}
 
                     {activeGoals.length > 1 && (
                         <CarouselNav>

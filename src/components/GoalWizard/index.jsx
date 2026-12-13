@@ -11,7 +11,6 @@ import {
     StepperLine,
     Heading,
     Lead,
-    Label,
     GoalInput,
     DescriptionLabel,
     DescriptionTextarea,
@@ -28,6 +27,7 @@ import {
     ThinkingHint,
     ThinkingBar,
     CountBadge,
+    PreviewScroll,
     StepsList,
     StepItem,
     StepNumber,
@@ -45,6 +45,10 @@ import {
     DayTag,
     Note,
 } from "./style";
+import PlanFields from "./PlanFields";
+import { DEFAULT_PLAN, planPayload } from "./plan";
+import StrategyView from "./StrategyView";
+import StepDetails from "./StepDetails";
 
 // Foydalanuvchiga ko'rsatiladigan 3 ta bosqich (indikator uchun)
 const STAGES = ["Maqsad", "Yo'l xaritasi", "Kun tartibi"];
@@ -55,13 +59,6 @@ const GOAL_EXAMPLES = [
     "IELTS'dan 7.0 olish",
     "Gitara chalishni o'rganish",
     "Yarim marafon yugurish",
-];
-
-const HOURS_OPTIONS = [
-    { value: 1, label: "1 soat" },
-    { value: 2, label: "2 soat" },
-    { value: 3, label: "3 soat" },
-    { value: 4, label: "4+ soat" },
 ];
 
 const ROADMAP_MESSAGES = [
@@ -126,7 +123,8 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState(null);
     const [goal, setGoal] = useState(null);
-    const [hours, setHours] = useState(2);
+    const [plan, setPlan] = useState(DEFAULT_PLAN);
+    const [strategy, setStrategy] = useState(null);
     const [routines, setRoutines] = useState([]);
 
     const trimmedTitle = title.trim();
@@ -137,9 +135,10 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
         setAiLoading(true);
         setError(null);
         try {
-            const result = await generateSteps(trimmedTitle, trimmedDescription || undefined);
-            if (!result.length) throw new Error("empty");
-            setSteps(result);
+            const result = await generateSteps(trimmedTitle, trimmedDescription || undefined, planPayload(plan));
+            if (!result.steps.length) throw new Error("empty");
+            setSteps(result.steps);
+            setStrategy(result.strategy);
             setPhase("preview");
         } catch (err) {
             setError(
@@ -163,6 +162,8 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                 title: trimmedTitle,
                 description: trimmedDescription || undefined,
                 steps: empty ? undefined : steps,
+                strategy: empty ? undefined : strategy,
+                ...planPayload(plan),
             });
             setGoal(created);
             if (empty) {
@@ -181,7 +182,7 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
         setPhase("routineLoading");
         setError(null);
         try {
-            const created = await generateRoutine(goal.id, { dailyHours: hours });
+            const created = await generateRoutine(goal.id, { dailyHours: plan.dailyHours });
             setRoutines(created);
             fetchRoutines().catch(() => {}); // Dashboard / Kun tartibim yangi odatlarni ko'rsin
             setPhase("done");
@@ -219,7 +220,7 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                     </Lead>
 
                     {aiLoading ? (
-                        <Thinking messages={ROADMAP_MESSAGES} hint="Bu 10–20 soniya vaqt olishi mumkin" />
+                        <Thinking messages={ROADMAP_MESSAGES} hint="Strategiya tuzish 1 daqiqagacha olishi mumkin" />
                     ) : (
                         <>
                             <GoalInput
@@ -239,7 +240,7 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                             </DescriptionLabel>
                             <DescriptionTextarea
                                 id="goal-description"
-                                placeholder="Masalan: Hozir junior frontend developerman, React bilan ishlayman, backend'ni umuman bilmayman. Kuniga kechqurun 2 soat vaqtim bor."
+                                placeholder="Masalan: Hozir junior frontend developerman, React bilan ishlayman, backend'ni umuman bilmayman. "
                                 value={description}
                                 maxLength={600}
                                 onChange={(e) => setDescription(e.target.value)}
@@ -260,6 +261,8 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                                     </Chip>
                                 ))}
                             </ChipRow>
+
+                            <PlanFields plan={plan} onChange={setPlan} />
 
                             {error && <ErrorNote>{error}</ErrorNote>}
 
@@ -301,6 +304,8 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                     {aiLoading ? (
                         <Thinking messages={ROADMAP_MESSAGES} hint="Yangi variant tuzilmoqda..." />
                     ) : (
+                        <PreviewScroll>
+                        <StrategyView strategy={strategy} />
                         <StepsList>
                             {steps.map((s, i) => (
                                 <StepItem key={`${i}-${s.title}`}>
@@ -308,6 +313,7 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                                     <StepBody>
                                         {s.title}
                                         {s.stageLabel && <StepStage>{s.stageLabel}</StepStage>}
+                                        <StepDetails step={s} />
                                     </StepBody>
                                     <RemoveButton
                                         type="button"
@@ -319,6 +325,7 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                                 </StepItem>
                             ))}
                         </StepsList>
+                        </PreviewScroll>
                     )}
 
                     {error && <ErrorNote>{error}</ErrorNote>}
@@ -359,20 +366,6 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                         siz uchun maxsus tayyorlayman: har bir odat, uning vaqti va kunlik reja yo'l
                         xaritangizdagi bosqichlarga bog'lanadi.
                     </Lead>
-
-                    <Label>Kuniga maqsadingiz uchun qancha vaqt ajrata olasiz?</Label>
-                    <ChipRow style={{ marginTop: 0 }}>
-                        {HOURS_OPTIONS.map((opt) => (
-                            <Chip
-                                key={opt.value}
-                                type="button"
-                                $active={hours === opt.value}
-                                onClick={() => setHours(opt.value)}
-                            >
-                                {opt.label}
-                            </Chip>
-                        ))}
-                    </ChipRow>
 
                     <Note>
                         Tayyor bo'lgach, odatlarning vaqtini o'zgartirishingiz yoki keraksizini olib tashlashingiz
