@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Sparkles, X, Check, ArrowRight, RefreshCw } from "lucide-react";
 import { useGoals } from "../../context/goals";
-import { useRoutine } from "../../context/routine";
-import { DAY_ORDER, DAY_LABELS_UZ } from "../../utils/date";
+import RoutineSuggest from "./RoutineSuggest";
 import {
     Shell,
     Stepper,
@@ -35,15 +34,6 @@ import {
     StepStage,
     RemoveButton,
     Celebrate,
-    RoutineList,
-    RoutineItem,
-    RoutineEmoji,
-    RoutineMain,
-    RoutineTitle,
-    RoutineMeta,
-    TimeTag,
-    DayTag,
-    Note,
 } from "./style";
 import PlanFields from "./PlanFields";
 import { DEFAULT_PLAN, planPayload } from "./plan";
@@ -68,12 +58,6 @@ const ROADMAP_MESSAGES = [
     "Har bir bosqich aniqlashtirilmoqda...",
 ];
 
-const ROUTINE_MESSAGES = [
-    "Yo'l xaritangiz o'rganilmoqda...",
-    "Kuningizga mos vaqtlar tanlanmoqda...",
-    "Odatlar bosqichlarga bog'lanmoqda...",
-    "Haftalik reja tuzilmoqda...",
-];
 
 // AI ishlayotgan paytdagi kutish holati — xabarlar navbat bilan almashib turadi,
 // shunda foydalanuvchi jarayon "qotib qolmaganini" ko'radi.
@@ -97,10 +81,6 @@ function Thinking({ messages, hint }) {
     );
 }
 
-const formatDays = (days) => {
-    if (!days || days.length === 0 || days.length === 7) return null; // "har kuni"
-    return DAY_ORDER.map((key, i) => (days.includes(key) ? DAY_LABELS_UZ[i] : null)).filter(Boolean);
-};
 
 // Yangi maqsad oqimi:
 //   1) maqsad nomi  →  2) AI 15–20 bosqichli yo'l xaritasi (preview, tahrirlanadi)
@@ -112,8 +92,7 @@ const formatDays = (days) => {
 // chaqiriladi: `to` — foydalanuvchi tanlagan yo'nalish ("/dashboard" | "/routine")
 // yoki null (kun tartibisiz yakunlangan bo'lsa).
 function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
-    const { generateSteps, createGoal, generateRoutine } = useGoals();
-    const { fetchRoutines } = useRoutine();
+    const { generateSteps, createGoal } = useGoals();
 
     const [phase, setPhase] = useState("goal");
     const [title, setTitle] = useState("");
@@ -125,7 +104,6 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
     const [goal, setGoal] = useState(null);
     const [plan, setPlan] = useState(DEFAULT_PLAN);
     const [strategy, setStrategy] = useState(null);
-    const [routines, setRoutines] = useState([]);
 
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
@@ -177,22 +155,6 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
             setCreating(false);
         }
     };
-
-    const handleRoutine = async () => {
-        setPhase("routineLoading");
-        setError(null);
-        try {
-            const created = await generateRoutine(goal.id, { dailyHours: plan.dailyHours });
-            setRoutines(created);
-            fetchRoutines().catch(() => {}); // Dashboard / Kun tartibim yangi odatlarni ko'rsin
-            setPhase("done");
-        } catch (err) {
-            setError(err.response?.data?.message || "Kun tartibini tuzib bo'lmadi. Qayta urinib ko'ring.");
-            setPhase("ask");
-        }
-    };
-
-    const finish = (to) => onFinish?.({ goal, routines, to });
 
     const stageIndex = PHASE_STAGE[phase];
 
@@ -354,87 +316,22 @@ function GoalWizard({ onFinish, onSkip, skipLabel = "Keyinroq" }) {
                 </>
             )}
 
-            {/* ---------- 3. Kun tartibi uchun ruxsat ---------- */}
+            {/* ---------- 3. Kun tartibi: taklif, tahrirlash, tasdiqlash ---------- */}
             {phase === "ask" && (
                 <>
                     <Celebrate>
                         <Check size={26} />
                     </Celebrate>
                     <Heading>Yo'l xaritasi yaratildi!</Heading>
-                    <Lead>
-                        Endi navbat sizning maqsadingizga mos kun tartibini tuzishda. Ruxsat bersangiz, men uni
-                        siz uchun maxsus tayyorlayman: har bir odat, uning vaqti va kunlik reja yo'l
-                        xaritangizdagi bosqichlarga bog'lanadi.
-                    </Lead>
-
-                    <Note>
-                        Tayyor bo'lgach, odatlarning vaqtini o'zgartirishingiz yoki keraksizini olib tashlashingiz
-                        mumkin — hammasi o'zingizning nazoratingizda.
-                    </Note>
-
-                    {error && <ErrorNote>{error}</ErrorNote>}
-
+                    <Lead>Endi strategiyaga mos odatlarni ko'rib chiqing. Tasdiqlamaguningizcha hech narsa qo'shilmaydi.</Lead>
+                    <RoutineSuggest
+                        goal={goal}
+                        onDone={(routines) => onFinish?.({ goal, routines, to: "/routine" })}
+                    />
                     <Actions>
-                        <SecondaryButton type="button" onClick={() => finish(null)}>
+                        <SecondaryButton type="button" onClick={() => onFinish?.({ goal, routines: [], to: null })}>
                             Hozircha yo'q
                         </SecondaryButton>
-                        <PrimaryButton type="button" onClick={handleRoutine}>
-                            <Sparkles size={16} />
-                            {error ? "Qayta urinish" : "Ha, tuzib bering"}
-                        </PrimaryButton>
-                    </Actions>
-                </>
-            )}
-
-            {phase === "routineLoading" && (
-                <>
-                    <Heading>Kun tartibingiz tuzilmoqda</Heading>
-                    <Lead>Maqsad, bosqichlar va bo'sh vaqtingiz asosida shaxsiy reja tayyorlanmoqda.</Lead>
-                    <Thinking messages={ROUTINE_MESSAGES} hint="Bu 10–20 soniya vaqt olishi mumkin" />
-                </>
-            )}
-
-            {/* ---------- 4. Natija ---------- */}
-            {phase === "done" && (
-                <>
-                    <Celebrate>
-                        <Check size={26} />
-                    </Celebrate>
-                    <Heading>Kun tartibingiz tayyor!</Heading>
-                    <Lead>
-                        {routines.length} ta odat qo'shildi. Ular Bosh sahifa va Kun tartibim sahifasida
-                        ko'rinadi.
-                    </Lead>
-
-                    <RoutineList>
-                        {routines.map((r) => {
-                            const days = formatDays(r.days);
-                            return (
-                                <RoutineItem key={r.id}>
-                                    <RoutineEmoji>{r.icon || "✦"}</RoutineEmoji>
-                                    <RoutineMain>
-                                        <RoutineTitle>{r.title}</RoutineTitle>
-                                        <RoutineMeta>
-                                            <TimeTag>
-                                                {r.start}–{r.end}
-                                            </TimeTag>
-                                            {days ? days.map((d) => <DayTag key={d}>{d}</DayTag>) : <DayTag>Har kuni</DayTag>}
-                                        </RoutineMeta>
-                                    </RoutineMain>
-                                </RoutineItem>
-                            );
-                        })}
-                    </RoutineList>
-
-                    <Note>Odat vaqtlarini va keraksizlarini Kun tartibim sahifasida istalgan payt tahrirlashingiz mumkin.</Note>
-
-                    <Actions>
-                        <SecondaryButton type="button" onClick={() => finish("/routine")}>
-                            Kun tartibimni ko'rish
-                        </SecondaryButton>
-                        <PrimaryButton type="button" onClick={() => finish("/dashboard")}>
-                            Bosh sahifaga o'tish <ArrowRight size={16} />
-                        </PrimaryButton>
                     </Actions>
                 </>
             )}
