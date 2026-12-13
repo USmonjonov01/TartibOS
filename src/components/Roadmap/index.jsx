@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronDown, Plus, Milestone, Archive } from
 import { useGoals } from "../../context/goals";
 import StaircaseScene from "./StaircaseScene";
 import GoalWizard from "../GoalWizard";
+import RoutineSuggest from "../GoalWizard/RoutineSuggest";
 import GoalPlan from "./GoalPlan";
 import { WideModalBox } from "../GoalWizard/style";
 import {
@@ -118,6 +119,9 @@ function Roadmap() {
                 </EmptyState>
             ) : (
                 <>
+                    {activeGoals[activeIndex] && (
+                        <RoutineSuggest key={activeGoals[activeIndex].id} goal={activeGoals[activeIndex]} />
+                    )}
                     <CarouselViewport>
                         <CarouselTrack $index={activeIndex}>
                             {activeGoals.map((goal) => (
