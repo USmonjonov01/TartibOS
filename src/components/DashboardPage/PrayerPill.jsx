@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Moon } from "lucide-react";
-import { tokens } from "../../theme/tokens";
 import { api } from "../Sabot/ui";
-import { CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "../Dashboard/style";
+import { PrayerNote } from "../Dashboard/style";
 
 const NAMES = { fajr: "Bomdod", dhuhr: "Peshin", asr: "Asr", maghrib: "Shom", isha: "Xufton" };
 const CACHE = "prayerTimes";
@@ -16,7 +14,7 @@ const cached = () => {
     }
 };
 
-// Karta doim o'z joyida turadi: server javob bermasa oxirgi vaqtlar yoki "—"
+// "Navbatdagi ish" kartasi ostida keyingi namoz vaqti. Server javob bermasa oxirgi vaqt yoki taklif.
 export default function PrayerPill() {
     const navigate = useNavigate();
     const [data, setData] = useState(cached);
@@ -51,14 +49,8 @@ export default function PrayerPill() {
     const time = next ? today[next] : today && data.tomorrow.date !== date ? data.tomorrow.fajr : null;
 
     return (
-        <CompactPill $clickable onClick={() => navigate("/profile")} title="Keyingi namoz">
-            <PillIconBox $bg={tokens.colors.amberSoft}>
-                <Moon size={14} color={tokens.colors.amber} />
-            </PillIconBox>
-            <PillBody>
-                <PillValue>{time || "—"}</PillValue>
-                <PillLabel>{time ? NAMES[next || "fajr"] : "Namoz"}</PillLabel>
-            </PillBody>
-        </CompactPill>
+        <PrayerNote type="button" onClick={() => navigate("/profile")} title="Namoz sozlamalari">
+            {time ? `${NAMES[next || "fajr"]} ${time}` : "Namoz vaqtini yoqish"}
+        </PrayerNote>
     );
 }

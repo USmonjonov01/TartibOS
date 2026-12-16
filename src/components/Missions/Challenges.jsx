@@ -10,24 +10,26 @@ export default function Challenges() {
     const { message } = App.useApp();
     const { routines, loading, fetchRoutines } = useRoutine();
     const [list, setList] = useState(null);
-    const [early, setEarly] = useState(false);
+    const [asked, setAsked] = useState(false);
     const [busy, setBusy] = useState(false);
-    const time = activeTime(routines);
-    const ready = early || (!loading && isDue(time));
+    const due = !loading && isDue(activeTime(routines));
 
     useEffect(() => {
         fetchRoutines().catch(() => {});
     }, [fetchRoutines]);
 
+    // Avval bor chellenj o'qiladi (AI chaqirilmaydi). Yo'q bo'lsa — faol vaqt kelganda
+    // o'zi tuziladi, undan oldin esa foydalanuvchi "Chellenj olish"ni bosadi.
     useEffect(() => {
-        if (!ready) return;
-        api.get("/challenges/today")
+        if (loading) return;
+        const generate = asked || due;
+        api.get(`/challenges/today${generate ? "" : "?existing=1"}`)
             .then((r) => setList(r.data.challenges))
             .catch((e) => {
                 setList([]);
                 message.error(errorText(e));
             });
-    }, [ready, message]);
+    }, [loading, due, asked, message]);
 
     const act = async (id, action, done) => {
         setBusy(true);
@@ -47,16 +49,25 @@ export default function Challenges() {
     const [label, color] = LEVELS[current?.xp] || [];
 
     let body;
-    if (!ready) {
+    if (!list) {
+        body = <Skeleton active />;
+    } else if (!current && list.length === 0) {
         body = (
-            <Empty description={`Bugungi chellenj soat ${time} da tayyor bo'ladi`}>
-                <Button onClick={() => setEarly(true)}>Hozir olish</Button>
+            <Empty description="Bugun uchun chellenj hali olinmagan">
+                <Button type="primary" size="large" loading={asked} onClick={() => setAsked(true)}>
+                    Chellenj olish
+                </Button>
             </Empty>
         );
-    } else if (!list) {
-        body = <Skeleton active />;
     } else if (!current) {
-        body = <Empty description="Bugunga chellenj qolmadi" />;
+        const done = list.find((c) => c.status === "completed");
+        body = (
+            <Empty
+                description={
+                    done ? `Bugungi chellenj bajarildi: +${done.xp} sabot. Ertaga yangisi bo'ladi.` : "Bugunga chellenj qolmadi"
+                }
+            />
+        );
     } else {
         const accepted = current.status === "accepted";
         body = (
