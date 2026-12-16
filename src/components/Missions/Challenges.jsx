@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { App, Button, Card, Empty, Flex, Skeleton, Tag, Typography } from "antd";
 import { useRoutine } from "../../context/routine";
-import { api, errorText, sabotChanged, cardStyle } from "./ui";
-import { activeTime, isDue, pickChallenge } from "./activeTime";
+import { api, errorText, sabotChanged, cardStyle } from "../Sabot/ui";
+import { activeTime, isDue, pickChallenge } from "../Sabot/activeTime";
 
 const LEVELS = { 10: ["Oson", "green"], 20: ["O'rtacha", "gold"], 30: ["Qiyin", "red"] };
 

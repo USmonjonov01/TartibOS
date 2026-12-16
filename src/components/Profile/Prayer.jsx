@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, Card, Select, Switch, Table, Typography } from "antd";
-import { api, errorText, cardStyle } from "./ui";
+import { api, errorText, cardStyle } from "../Sabot/ui";
 
 export default function Prayer() {
     const [settings, setSettings] = useState(null);

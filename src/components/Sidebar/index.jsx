@@ -16,13 +16,12 @@ import {
     Sun,
     Moon,
     Mountain,
-    Anchor,
 } from "lucide-react";
 import { useUser } from "../../context/users";
 import { useTheme } from "../../context/theme";
 import { useNotifications } from "../../context/notifications";
 import { Shell, Aside, Overlay, MobileTopBar, HamburgerBtn, MobileTopBarTitle, LogoBlock, LogoRow, LogoIcon, LogoTextBlock, LogoTitle, LogoSubtitle, Nav, NavSectionWrap, NavSectionLabel, NavItem, BottomBlock, UserRow, UserAvatar, UserInfo, UserName, UserPlan, BottomBtn, Main, colors, NotifPanel, NotifHeader, NotifHeaderTitle, NotifMarkRead, NotifList, NotifItem, NotifDot, NotifBody, NotifTitle, NotifDesc, NotifTime, NotifEmpty, } from "./style";
-import ChallengeWatcher from "../Intizom/ChallengeWatcher"
+import ChallengeWatcher from "../Sabot/ChallengeWatcher"
 import TartibOSLogo from "../../assets/icons/TartibOS1.png"
 const homeNav = [
     { path: "/dashboard", label: "Bosh sahifa", icon: LayoutDashboard },
@@ -34,7 +33,6 @@ const planNav = [
 ];
 
 const progressNav = [
-    { path: "/intizom", label: "Intizom", icon: Anchor },
     { path: "/roadmap", label: "Yo'l xaritasi", icon: Mountain },
     { path: "/statistics", label: "Taraqqiyot", icon: BarChart2 },
     { path: "/history", label: "Tarix", icon: CalendarClock },

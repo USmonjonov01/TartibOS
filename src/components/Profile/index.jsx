@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { UserRound, KeyRound, LogOut, Compass, Send } from "lucide-react";
 import { useUser } from "../../context/users";
+import SabotCard from "../Sabot/SabotCard";
+import Prayer from "./Prayer";
+import Worship from "./Worship";
 import { useRoutine } from "../../context/routine";
 import { useWeeks } from "../../context/weaks";
 import { missionApi, authApi } from "../../axios";
@@ -250,6 +253,8 @@ const Profile = () => {
                     </StatCard>
                 </StatGrid>
 
+                <SabotCard />
+
                 <SectionCard>
                     <SectionHead>
                         <SectionTitle>
@@ -363,6 +368,9 @@ const Profile = () => {
                     </TelegramRow>
                     {telegramError && <FieldError>{telegramError}</FieldError>}
                 </SectionCard>
+
+                <Worship />
+                <Prayer />
 
                 <DangerZone>
                     <DangerText>

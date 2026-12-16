@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useUser } from "../../context/users";
 import Loader from "../Loader";
+import Challenges from "./Challenges";
 import { useNotifications } from "../../context/notifications";
 import { missionApi } from "../../axios";
 import { getDateStr } from "../../utils/date";
@@ -341,6 +342,8 @@ const Missions = () => {
             </HeaderRow>
 
             {anyError && <ErrorBanner>Xatolik yuz berdi: {anyError}</ErrorBanner>}
+
+            <Challenges />
 
             <TabsRow>
                 {DISPLAY_SCOPES.map((scope) => (

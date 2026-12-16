@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, Statistic, Progress, Empty } from "antd";
-import { Mountain, TrendingUp, TrendingDown, Minus, Target, Flame, Star } from "lucide-react";
+import { Anchor, Mountain, TrendingUp, TrendingDown, Minus, Target, Flame, Star } from "lucide-react";
 import { useUser } from "../../context/users";
 import Loader from "../Loader";
+import useSabot from "../Sabot/useSabot";
 import { useRoutine } from "../../context/routine";
 import { useWeeks } from "../../context/weaks";
 import { missionApi } from "../../axios";
@@ -280,6 +281,15 @@ const AscentChart = ({ trend }) => {
 const Statistics = () => {
     const { user } = useUser();
     const { routines, loading: routineLoading, error: routineError, fetchRoutines } = useRoutine();
+    const sabot = useSabot();
+    const sabotStats = useMemo(() => {
+        if (!sabot) return null;
+        const net = (rows) => rows.reduce((sum, d) => sum + d.plus + d.minus, 0);
+        const history = sabot.history || [];
+        const last = history.slice(-7);
+        const before = history.slice(-14, -7);
+        return { week: net(last), prev: before.length ? net(before) : null, penalty: last.reduce((x, d) => x + d.minus, 0) };
+    }, [sabot]);
     const { weeks, loading: weeksLoading, error: weeksError, fetchWeeks } = useWeeks();
 
     const [missions, setMissions] = useState([]);
@@ -690,6 +700,56 @@ const Statistics = () => {
                                 </KpiTrendRow>
                             </Card>
                         </KpiGrid>
+
+                        {sabot && sabotStats && (
+                            <SectionCard>
+                                <SectionHead>
+                                    <div>
+                                        <SectionTitle>
+                                            <Anchor size={16} color={colors.amber} />
+                                            Sabot — {sabot.level}-daraja · {sabot.rank}
+                                        </SectionTitle>
+                                        <SectionCaption>
+                                            {sabot.level >= sabot.maxLevel
+                                                ? "Eng yuqori daraja"
+                                                : `Keyingi darajagacha ${sabot.levelNeed - sabot.levelXp} sabot`}
+                                        </SectionCaption>
+                                    </div>
+                                </SectionHead>
+                                <Progress
+                                    percent={sabot.level >= sabot.maxLevel ? 100 : Math.floor((sabot.levelXp / sabot.levelNeed) * 100)}
+                                    strokeColor={colors.amber}
+                                />
+                                <KpiGrid style={{ marginTop: 16, marginBottom: 0, gridTemplateColumns: "repeat(3, 1fr)" }}>
+                                    <Card size="small">
+                                        <KpiLabel>SO'NGGI 7 KUN</KpiLabel>
+                                        <Statistic
+                                            value={`${sabotStats.week > 0 ? "+" : ""}${sabotStats.week}`}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>
+                                            {sabotStats.prev === null ? "oldingi hafta ma'lumoti yo'q" : `oldingi 7 kun: ${sabotStats.prev}`}
+                                        </KpiInsight>
+                                    </Card>
+                                    <Card size="small">
+                                        <KpiLabel>BUGUN</KpiLabel>
+                                        <Statistic
+                                            value={`+${sabot.today.earned}`}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>kunlik chegara {sabot.today.cap}</KpiInsight>
+                                    </Card>
+                                    <Card size="small">
+                                        <KpiLabel>JARIMA (7 KUN)</KpiLabel>
+                                        <Statistic
+                                            value={sabotStats.penalty}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>bajarilmagan odatlar uchun</KpiInsight>
+                                    </Card>
+                                </KpiGrid>
+                            </SectionCard>
+                        )}
 
                         <SectionCard>
                             <SectionHead>

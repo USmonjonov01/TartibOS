@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Moon } from "lucide-react";
 import { tokens } from "../../theme/tokens";
-import { api } from "../Intizom/ui";
+import { api } from "../Sabot/ui";
 import { CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "../Dashboard/style";
 
 const NAMES = { fajr: "Bomdod", dhuhr: "Peshin", asr: "Asr", maghrib: "Shom", isha: "Xufton" };
@@ -51,7 +51,7 @@ export default function PrayerPill() {
     const time = next ? today[next] : today && data.tomorrow.date !== date ? data.tomorrow.fajr : null;
 
     return (
-        <CompactPill $clickable onClick={() => navigate("/intizom")} title="Keyingi namoz">
+        <CompactPill $clickable onClick={() => navigate("/profile")} title="Keyingi namoz">
             <PillIconBox $bg={tokens.colors.amberSoft}>
                 <Moon size={14} color={tokens.colors.amber} />
             </PillIconBox>
