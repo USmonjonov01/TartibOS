@@ -173,8 +173,6 @@ export const StatPillRow = styled.div`
     align-items: stretch;
     gap: 10px;
     flex-wrap: wrap;
-    position: sticky;
-    ;
 
     @media (max-width: 560px) {
         width: 100%;
@@ -186,10 +184,10 @@ export const StatPillRow = styled.div`
 export const StatPill = styled.div`
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
     height: 62px;
-    padding: 0 12px;
+    padding: 0 10px;
     background: ${tokens.colors.surface};
     border: 1px solid ${colors.border};
     border-radius: ${tokens.radius.md};
@@ -218,7 +216,7 @@ export const LevelPillTrack = styled.div`
     display: flex;
     align-items: stretch;
     gap: 5px;
-    max-width: 176px;
+    max-width: 150px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;
@@ -266,8 +264,8 @@ export const LevelPillIndex = styled.span`
 `;
 
 export const PillIconBox = styled.div`
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     border-radius: 9px;
     background: ${(p) => p.$bg};
     display: flex;

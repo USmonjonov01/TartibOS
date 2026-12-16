@@ -602,7 +602,8 @@ const Dashboard = () => {
         <>
             <Wrapper>
                 <HeaderBlock>
-                    <div>
+                    {/* flex-basis kichik: salomlashuv joy yetmasa tugmalar qatori pastga tushmasin */}
+                    <div style={{ flex: "1 1 260px", minWidth: 0 }}>
                         <DateLabel>
                             {dayName.charAt(0).toUpperCase() + dayName.slice(1)}, {dateStr}
                         </DateLabel>
