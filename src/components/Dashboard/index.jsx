@@ -113,8 +113,6 @@ import {
 import { tokens } from "../../theme/tokens";
 import GoalStatsRow from "./GoalStatsRow";
 import useChallenge from "../Sabot/useChallenge";
-import GoalsCard from "./GoalsCard";
-import PomodoroButton from "./PomodoroButton";
 import PrayerPill from "../DashboardPage/PrayerPill";
 
 
@@ -737,7 +735,6 @@ const Dashboard = () => {
                                             {nextUpHabit ? "Belgilash" : "Bajarildi"}
                                         </ActionBtn>
                                     )}
-                                    <PomodoroButton />
                                 </ActionRow>
                                 <PrayerPill />
                             </StatCardWrap>
@@ -857,8 +854,6 @@ const Dashboard = () => {
                             </Col>
 
                             <Col>
-                                <GoalsCard />
-
                                 <SectionCard style={{ padding: "20px 24px" }} $prop="weekly_progress">
                                     <WeeklyHeader>
                                         <WeeklyTitle>Haftalik progress</WeeklyTitle>
