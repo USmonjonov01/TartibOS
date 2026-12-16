@@ -3,6 +3,7 @@ import { Card, Statistic, Progress, Empty } from "antd";
 import { Anchor, Mountain, TrendingUp, TrendingDown, Minus, Target, Flame, Star } from "lucide-react";
 import { useUser } from "../../context/users";
 import Loader from "../Loader";
+import { WeekLine, SabotLine } from "./Charts";
 import useSabot from "../Sabot/useSabot";
 import { useRoutine } from "../../context/routine";
 import { useWeeks } from "../../context/weaks";
@@ -52,11 +53,6 @@ import {
     TwoColGrid,
     AscentWrap,
     AscentCaption,
-    DayChartRow,
-    DayCol,
-    DayBarTrack,
-    DayBarFill,
-    DayLabel,
     RosterList,
     RosterRow,
     RosterRank,
@@ -282,6 +278,10 @@ const Statistics = () => {
     const { user } = useUser();
     const { routines, loading: routineLoading, error: routineError, fetchRoutines } = useRoutine();
     const sabot = useSabot();
+    const sabotChart = useMemo(
+        () => (sabot?.history || []).map((d) => ({ label: d.date.slice(5), plus: d.plus, minus: d.minus })),
+        [sabot]
+    );
     const sabotStats = useMemo(() => {
         if (!sabot) return null;
         const net = (rows) => rows.reduce((sum, d) => sum + d.plus + d.minus, 0);
@@ -335,6 +335,14 @@ const Statistics = () => {
 
     const currentWeek = useMemo(() => weeks.find((w) => w.weekId === currentWeekId), [weeks, currentWeekId]);
     const previousWeek = useMemo(() => weeks.find((w) => w.weekId === previousWeekId), [weeks, previousWeekId]);
+    const weekLineData = useMemo(
+        () =>
+            DAY_ORDER.map((dayKey, i) => {
+                const value = (week) => (week?.statuses?.[dayKey] !== undefined ? getDayPct(routines, week, dayKey) || 0 : null);
+                return { label: DAY_LABELS_UZ[i], current: value(currentWeek), previous: value(previousWeek) };
+            }),
+        [routines, currentWeek, previousWeek]
+    );
 
     const totalHabitsCount = useMemo(() => dedupeRoutines(routines).length, [routines]);
 
@@ -720,6 +728,7 @@ const Statistics = () => {
                                     percent={sabot.level >= sabot.maxLevel ? 100 : Math.floor((sabot.levelXp / sabot.levelNeed) * 100)}
                                     strokeColor={colors.amber}
                                 />
+                                {sabotChart.length > 1 && <SabotLine data={sabotChart} />}
                                 <KpiGrid style={{ marginTop: 16, marginBottom: 0, gridTemplateColumns: "repeat(3, 1fr)" }}>
                                     <Card size="small">
                                         <KpiLabel>SO'NGGI 7 KUN</KpiLabel>
@@ -778,7 +787,7 @@ const Statistics = () => {
                             <SectionCard>
                                 <SectionHead>
                                     <div>
-                                        <SectionTitle>Bu hafta — kunma-kun</SectionTitle>
+                                        <SectionTitle>Bu hafta o'tgan haftaga qarshi</SectionTitle>
                                         <SectionCaption>
                                             {trackedCurrent === 0
                                                 ? "Hali hech qanday kun belgilanmagan"
@@ -790,24 +799,7 @@ const Statistics = () => {
                                 {trackedCurrent === 0 ? (
                                     <EmptySub>Dashboard'da bugungi odatlarni belgilang</EmptySub>
                                 ) : (
-                                    <DayChartRow>
-                                        {DAY_ORDER.map((dayKey) => {
-                                            const statuses = currentWeek?.statuses || {};
-                                            const hasData = statuses[dayKey] !== undefined;
-                                            const pct = getDayPct(routines, currentWeek, dayKey) || 0;
-                                            const isToday = dayKey === todayKey;
-                                            return (
-                                                <DayCol key={dayKey}>
-                                                    <DayBarTrack>
-                                                        <DayBarFill $pct={hasData ? pct : 0} $isToday={isToday} />
-                                                    </DayBarTrack>
-                                                    <DayLabel $isToday={isToday}>
-                                                        {DAY_LABELS_UZ[DAY_ORDER.indexOf(dayKey)]}
-                                                    </DayLabel>
-                                                </DayCol>
-                                            );
-                                        })}
-                                    </DayChartRow>
+                                    <WeekLine data={weekLineData} />
                                 )}
                             </SectionCard>
 
