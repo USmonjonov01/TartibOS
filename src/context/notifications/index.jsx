@@ -242,7 +242,7 @@ export const NotificationsProvider = ({ children }) => {
         (challenge, date) => {
             if (!user) return;
             pushNotification("challenge", {
-                description: `${challenge.title} (+${challenge.xp} sabot). Intizom sahifasida qabul qiling.`,
+                description: `${challenge.title} (+${challenge.xp} sabot). Vazifalarim sahifasida qabul qiling.`,
                 dedupeKey: `challenge:${user.id}:${date}`,
             });
         },

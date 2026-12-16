@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, Flex, Progress, Segmented, Typography } from "antd";
-import { api, errorText, sabotChanged, cardStyle } from "./ui";
+import { Alert, Button, Flex, Popover, Progress, Segmented, Typography } from "antd";
+import { Timer } from "lucide-react";
+import { tokens } from "../../theme/tokens";
+import { CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "./style";
+import { api, errorText, sabotChanged } from "../Sabot/ui";
 
-export default function Pomodoro() {
+export default function PomodoroPill() {
     const [session, setSession] = useState(null);
     const [endAt, setEndAt] = useState(0);
     const [now, setNow] = useState(() => Date.now());
@@ -71,18 +74,18 @@ export default function Pomodoro() {
         });
 
     const left = Math.max(0, Math.ceil((endAt - now) / 1000));
+    const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+    const ready = session && left === 0;
 
-    return (
-        <Card title="Pomodoro: diqqat taymeri" style={cardStyle}>
-            <Typography.Paragraph type="secondary">
-                Vaqtni tanlang va bitta ishga e'tibor qarating. Tugagach "Yakunlash"ni bosing.
-            </Typography.Paragraph>
+    const content = (
+        <Flex vertical gap={10} style={{ width: 230 }}>
             {session ? (
-                <Flex vertical align="center" gap={12}>
+                <Flex vertical align="center" gap={10}>
                     <Progress
                         type="circle"
+                        size={96}
                         percent={100 - (left / (session.plannedMin * 60)) * 100}
-                        format={() => `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`}
+                        format={() => clock}
                     />
                     <Flex gap={8}>
                         <Button type="primary" disabled={left > 0} loading={busy} onClick={finish}>Yakunlash</Button>
@@ -90,17 +93,33 @@ export default function Pomodoro() {
                     </Flex>
                 </Flex>
             ) : (
-                <Flex gap={8} wrap>
+                <>
+                    <Typography.Text type="secondary">Bitta ishga e'tibor qarating. Tugagach "Yakunlash"ni bosing.</Typography.Text>
                     <Segmented
+                        block
                         value={minutes}
                         onChange={setMinutes}
-                        options={[15, 25, 45, 60].map((m) => ({ value: m, label: `${m} daq` }))}
+                        options={[15, 25, 45, 60].map((m) => ({ value: m, label: `${m}` }))}
                     />
-                    <Button type="primary" loading={busy} onClick={start}>Boshlash</Button>
-                </Flex>
+                    <Button type="primary" loading={busy} onClick={start}>{minutes} daqiqa boshlash</Button>
+                </>
             )}
-            {today && <Typography.Paragraph type="secondary">Bugun: {today.count} ta, {today.minutes} daqiqa</Typography.Paragraph>}
+            {today && <Typography.Text type="secondary">Bugun: {today.count} ta, {today.minutes} daqiqa</Typography.Text>}
             {error && <Alert type="error" message={error} />}
-        </Card>
+        </Flex>
+    );
+
+    return (
+        <Popover content={content} trigger="click" placement="bottomRight" title="Pomodoro">
+            <CompactPill $clickable title="Pomodoro: diqqat taymeri">
+                <PillIconBox $bg={tokens.colors.amberSoft}>
+                    <Timer size={14} color={tokens.colors.amber} />
+                </PillIconBox>
+                <PillBody>
+                    <PillValue>{ready ? "Tayyor" : session ? clock : "Fokus"}</PillValue>
+                    <PillLabel>Pomodoro</PillLabel>
+                </PillBody>
+            </CompactPill>
+        </Popover>
     );
 }

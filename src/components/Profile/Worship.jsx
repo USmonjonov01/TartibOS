@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { App, Button, Card, Flex, Switch, Typography } from "antd";
-import { api, errorText, sabotChanged, cardStyle } from "./ui";
+import { api, errorText, sabotChanged, cardStyle } from "../Sabot/ui";
 
 const PRAYERS = [["fajr", "Bomdod"], ["dhuhr", "Peshin"], ["asr", "Asr"], ["maghrib", "Shom"], ["isha", "Xufton"]];
 

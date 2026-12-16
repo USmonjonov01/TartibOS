@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { Card, Statistic, Progress, Empty } from "antd";
-import { Mountain, TrendingUp, TrendingDown, Minus, Target, Flame, Star } from "lucide-react";
+import { Anchor, Mountain, TrendingUp, TrendingDown, Minus, Target, Flame, Star } from "lucide-react";
 import { useUser } from "../../context/users";
 import Loader from "../Loader";
+import { WeekLine, SabotLine } from "./Charts";
+import useSabot from "../Sabot/useSabot";
 import { useRoutine } from "../../context/routine";
 import { useWeeks } from "../../context/weaks";
 import { missionApi } from "../../axios";
@@ -51,11 +53,6 @@ import {
     TwoColGrid,
     AscentWrap,
     AscentCaption,
-    DayChartRow,
-    DayCol,
-    DayBarTrack,
-    DayBarFill,
-    DayLabel,
     RosterList,
     RosterRow,
     RosterRank,
@@ -280,6 +277,19 @@ const AscentChart = ({ trend }) => {
 const Statistics = () => {
     const { user } = useUser();
     const { routines, loading: routineLoading, error: routineError, fetchRoutines } = useRoutine();
+    const sabot = useSabot();
+    const sabotChart = useMemo(
+        () => (sabot?.history || []).map((d) => ({ label: d.date.slice(5), plus: d.plus, minus: d.minus })),
+        [sabot]
+    );
+    const sabotStats = useMemo(() => {
+        if (!sabot) return null;
+        const net = (rows) => rows.reduce((sum, d) => sum + d.plus + d.minus, 0);
+        const history = sabot.history || [];
+        const last = history.slice(-7);
+        const before = history.slice(-14, -7);
+        return { week: net(last), prev: before.length ? net(before) : null, penalty: last.reduce((x, d) => x + d.minus, 0) };
+    }, [sabot]);
     const { weeks, loading: weeksLoading, error: weeksError, fetchWeeks } = useWeeks();
 
     const [missions, setMissions] = useState([]);
@@ -325,6 +335,14 @@ const Statistics = () => {
 
     const currentWeek = useMemo(() => weeks.find((w) => w.weekId === currentWeekId), [weeks, currentWeekId]);
     const previousWeek = useMemo(() => weeks.find((w) => w.weekId === previousWeekId), [weeks, previousWeekId]);
+    const weekLineData = useMemo(
+        () =>
+            DAY_ORDER.map((dayKey, i) => {
+                const value = (week) => (week?.statuses?.[dayKey] !== undefined ? getDayPct(routines, week, dayKey) || 0 : null);
+                return { label: DAY_LABELS_UZ[i], current: value(currentWeek), previous: value(previousWeek) };
+            }),
+        [routines, currentWeek, previousWeek]
+    );
 
     const totalHabitsCount = useMemo(() => dedupeRoutines(routines).length, [routines]);
 
@@ -691,6 +709,57 @@ const Statistics = () => {
                             </Card>
                         </KpiGrid>
 
+                        {sabot && sabotStats && (
+                            <SectionCard>
+                                <SectionHead>
+                                    <div>
+                                        <SectionTitle>
+                                            <Anchor size={16} color={colors.amber} />
+                                            Sabot — {sabot.level}-daraja · {sabot.rank}
+                                        </SectionTitle>
+                                        <SectionCaption>
+                                            {sabot.level >= sabot.maxLevel
+                                                ? "Eng yuqori daraja"
+                                                : `Keyingi darajagacha ${sabot.levelNeed - sabot.levelXp} sabot`}
+                                        </SectionCaption>
+                                    </div>
+                                </SectionHead>
+                                <Progress
+                                    percent={sabot.level >= sabot.maxLevel ? 100 : Math.floor((sabot.levelXp / sabot.levelNeed) * 100)}
+                                    strokeColor={colors.amber}
+                                />
+                                {sabotChart.length > 1 && <SabotLine data={sabotChart} />}
+                                <KpiGrid style={{ marginTop: 16, marginBottom: 0, gridTemplateColumns: "repeat(3, 1fr)" }}>
+                                    <Card size="small">
+                                        <KpiLabel>SO'NGGI 7 KUN</KpiLabel>
+                                        <Statistic
+                                            value={`${sabotStats.week > 0 ? "+" : ""}${sabotStats.week}`}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>
+                                            {sabotStats.prev === null ? "oldingi hafta ma'lumoti yo'q" : `oldingi 7 kun: ${sabotStats.prev}`}
+                                        </KpiInsight>
+                                    </Card>
+                                    <Card size="small">
+                                        <KpiLabel>BUGUN</KpiLabel>
+                                        <Statistic
+                                            value={`+${sabot.today.earned}`}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>kunlik chegara {sabot.today.cap}</KpiInsight>
+                                    </Card>
+                                    <Card size="small">
+                                        <KpiLabel>JARIMA (7 KUN)</KpiLabel>
+                                        <Statistic
+                                            value={sabotStats.penalty}
+                                            valueStyle={{ fontFamily: font.mono, fontWeight: 700, fontSize: 24 }}
+                                        />
+                                        <KpiInsight>bajarilmagan odatlar uchun</KpiInsight>
+                                    </Card>
+                                </KpiGrid>
+                            </SectionCard>
+                        )}
+
                         <SectionCard>
                             <SectionHead>
                                 <div>
@@ -718,7 +787,7 @@ const Statistics = () => {
                             <SectionCard>
                                 <SectionHead>
                                     <div>
-                                        <SectionTitle>Bu hafta — kunma-kun</SectionTitle>
+                                        <SectionTitle>Bu hafta o'tgan haftaga qarshi</SectionTitle>
                                         <SectionCaption>
                                             {trackedCurrent === 0
                                                 ? "Hali hech qanday kun belgilanmagan"
@@ -730,24 +799,7 @@ const Statistics = () => {
                                 {trackedCurrent === 0 ? (
                                     <EmptySub>Dashboard'da bugungi odatlarni belgilang</EmptySub>
                                 ) : (
-                                    <DayChartRow>
-                                        {DAY_ORDER.map((dayKey) => {
-                                            const statuses = currentWeek?.statuses || {};
-                                            const hasData = statuses[dayKey] !== undefined;
-                                            const pct = getDayPct(routines, currentWeek, dayKey) || 0;
-                                            const isToday = dayKey === todayKey;
-                                            return (
-                                                <DayCol key={dayKey}>
-                                                    <DayBarTrack>
-                                                        <DayBarFill $pct={hasData ? pct : 0} $isToday={isToday} />
-                                                    </DayBarTrack>
-                                                    <DayLabel $isToday={isToday}>
-                                                        {DAY_LABELS_UZ[DAY_ORDER.indexOf(dayKey)]}
-                                                    </DayLabel>
-                                                </DayCol>
-                                            );
-                                        })}
-                                    </DayChartRow>
+                                    <WeekLine data={weekLineData} />
                                 )}
                             </SectionCard>
 
