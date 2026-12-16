@@ -111,6 +111,7 @@ import {
 } from "./style";
 import { tokens } from "../../theme/tokens";
 import GoalStatsRow from "./GoalStatsRow";
+import useChallenge from "../Sabot/useChallenge";
 
 
 const PRIORITY_COLORS = {
@@ -437,10 +438,22 @@ const Dashboard = () => {
         setHoverStars(0);
     };
 
-    const todayMissions = useMemo(
-        () => missions.filter((m) => !m.__container && m.date === todayDateStr && !m.cancelled),
-        [missions, todayDateStr]
-    );
+    // Qabul qilingan AI chellenj ham bugungi missiya sifatida hisoblanadi
+    const { challenge, complete: completeChallenge } = useChallenge();
+    const todayMissions = useMemo(() => {
+        const own = missions.filter((m) => !m.__container && m.date === todayDateStr && !m.cancelled);
+        if (!challenge) return own;
+        return [
+            ...own,
+            {
+                id: `challenge-${challenge.id}`,
+                title: challenge.title,
+                notes: `AI chellenj · +${challenge.xp} sabot`,
+                completed: challenge.status === "completed",
+                isChallenge: true,
+            },
+        ];
+    }, [missions, todayDateStr, challenge]);
     const completedMissions = todayMissions.filter((m) => m.completed).length;
     const missionScore = todayMissions.length > 0
         ? Math.round((completedMissions / todayMissions.length) * 100)
@@ -517,6 +530,11 @@ const Dashboard = () => {
     }, [nextUpItem, todayMissions]);
 
     const toggleMission = async (mission) => {
+        if (mission.isChallenge) {
+            // Bajarilgan chellenjni qaytarib bo'lmaydi (sabot allaqachon berilgan)
+            if (!mission.completed) completeChallenge().then(() => notifyMissionCompleted(mission)).catch(() => {});
+            return;
+        }
         const nextCompleted = !mission.completed;
         setMissions((prev) =>
             prev.map((m) => (m.id === mission.id ? { ...m, completed: nextCompleted } : m))
