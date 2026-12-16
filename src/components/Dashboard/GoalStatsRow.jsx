@@ -3,6 +3,8 @@ import { Flame, Target } from "lucide-react";
 import { tokens } from "../../theme/tokens";
 import { StatPillRow, CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "./style";
 import SabotPill from "../Sabot/SabotPill";
+import PomodoroButton from "./PomodoroButton";
+import GoalsPill from "./GoalsPill";
 
 // Dashboard sarlavhasi yonidagi 3 ta qisqa ko'rsatkich: Sabot, Streak, Missiya.
 // Maqsadlar (Level) alohida "Maqsadlarim" kartasida, Pomodoro va namoz esa
@@ -18,6 +20,8 @@ function GoalStatsRow({ streakDays, missionsCompleted = 0, missionsTotal = 0 }) 
     return (
         <StatPillRow>
             <SabotPill />
+            <PomodoroButton />
+            <GoalsPill />
 
             <CompactPill title="TartibOS bilan — ro'yxatdan o'tgan kundan buyon izchil kunlar">
                 <PillIconBox $bg={tokens.colors.amberSoft}>
