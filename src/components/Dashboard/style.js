@@ -1103,3 +1103,101 @@ export const ScoreStarsRow = styled.div`
     gap: 1px;
     flex-shrink: 0;
 `;
+/* --- "Navbatdagi ish" kartasidagi tugmalar va namoz yozuvi --- */
+export const ActionRow = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+`;
+
+export const ActionBtn = styled(InsightActionBtn)`
+    position: static;
+    padding: 8px 14px;
+`;
+
+export const PrayerNote = styled.button`
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    align-self: flex-start;
+    font-family: ${tokens.font.mono};
+    font-size: 12px;
+    color: ${colors.textMuted};
+    cursor: pointer;
+
+    &:hover {
+        color: ${colors.text};
+    }
+`;
+
+/* --- Maqsadlarim kartasi --- */
+export const GoalRow = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 18px;
+    border: 0;
+    border-top: 1px solid ${colors.border};
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    color: ${colors.text};
+
+    &:hover {
+        background: ${tokens.colors.amberSoft};
+    }
+`;
+
+export const GoalLevel = styled.div`
+    flex: 0 0 auto;
+    min-width: 44px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: ${tokens.colors.amberSoft};
+    font-family: ${tokens.font.mono};
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    color: ${tokens.colors.amber};
+
+    strong {
+        display: block;
+        font-size: 17px;
+    }
+`;
+
+export const GoalText = styled.div`
+    flex: 1;
+    min-width: 0;
+`;
+
+export const GoalTitle = styled.div`
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+`;
+
+export const GoalStage = styled.div`
+    margin-top: 2px;
+    font-size: 12px;
+    color: ${colors.textMuted};
+`;
+
+export const GoalTrack = styled.div`
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: ${colors.border};
+
+    span {
+        display: block;
+        height: 100%;
+        width: ${(p) => p.$pct}%;
+        border-radius: 2px;
+        background: ${tokens.colors.amber};
+    }
+`;

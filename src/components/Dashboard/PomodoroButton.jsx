@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button, Flex, Popover, Progress, Segmented, Typography } from "antd";
 import { Timer } from "lucide-react";
-import { tokens } from "../../theme/tokens";
-import { CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "./style";
+import { ActionBtn } from "./style";
 import { api, errorText, sabotChanged } from "../Sabot/ui";
 
-export default function PomodoroPill() {
+// "Navbatdagi ish" kartasidagi tugma: bosilganda taymer oynasi ochiladi
+export default function PomodoroButton() {
     const [session, setSession] = useState(null);
     const [endAt, setEndAt] = useState(0);
     const [now, setNow] = useState(() => Date.now());
@@ -111,15 +111,10 @@ export default function PomodoroPill() {
 
     return (
         <Popover content={content} trigger="click" placement="bottomRight" title="Pomodoro">
-            <CompactPill $clickable title="Pomodoro: diqqat taymeri">
-                <PillIconBox $bg={tokens.colors.amberSoft}>
-                    <Timer size={14} color={tokens.colors.amber} />
-                </PillIconBox>
-                <PillBody>
-                    <PillValue>{ready ? "Tayyor" : session ? clock : "Fokus"}</PillValue>
-                    <PillLabel>Pomodoro</PillLabel>
-                </PillBody>
-            </CompactPill>
+            <ActionBtn type="button" title="Pomodoro: diqqat taymeri">
+                <Timer size={14} style={{ verticalAlign: "-2px", marginRight: 6 }} />
+                {ready ? "Yakunlash" : session ? clock : "Fokus boshlash"}
+            </ActionBtn>
         </Popover>
     );
 }

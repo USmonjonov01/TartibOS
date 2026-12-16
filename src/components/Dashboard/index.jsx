@@ -28,6 +28,8 @@ import { DAY_ORDER, DAY_LABELS_UZ, getDayKey, getDateStr, getISOWeekId } from ".
 import {
     Wrapper,
     HeaderBlock,
+    ActionRow,
+    ActionBtn,
     DateLabel,
     Greeting,
     TopGrid,
@@ -101,7 +103,6 @@ import {
     RatingHint,
     ScoreStarsRow,
     ExcusedNoteTag,
-    InsightActionBtn,
     VerifyBanner,
     VerifyBannerText,
     VerifyBannerActions,
@@ -112,6 +113,9 @@ import {
 import { tokens } from "../../theme/tokens";
 import GoalStatsRow from "./GoalStatsRow";
 import useChallenge from "../Sabot/useChallenge";
+import GoalsCard from "./GoalsCard";
+import PomodoroButton from "./PomodoroButton";
+import PrayerPill from "../DashboardPage/PrayerPill";
 
 
 const PRIORITY_COLORS = {
@@ -722,16 +726,20 @@ const Dashboard = () => {
                                         ? `${nextUpItem.isNow ? "Hozir · " : ""}${nextUpItem.start}${nextUpItem.end ? "–" + nextUpItem.end : ""}`
                                         : "Barcha rejalashtirilgan ishlar yakunlandi"}
                                 </StatSub>
-                                {(nextUpHabit || nextUpMission) && (
-                                    <InsightActionBtn
-                                        style={{ marginTop: 10, alignSelf: "flex-start" }}
-                                        onClick={() =>
-                                            nextUpHabit ? handleHabitClick(nextUpHabit) : toggleMission(nextUpMission)
-                                        }
-                                    >
-                                        {nextUpHabit ? "Belgilash" : "Bajarildi"}
-                                    </InsightActionBtn>
-                                )}
+                                <ActionRow>
+                                    {(nextUpHabit || nextUpMission) && (
+                                        <ActionBtn
+                                            type="button"
+                                            onClick={() =>
+                                                nextUpHabit ? handleHabitClick(nextUpHabit) : toggleMission(nextUpMission)
+                                            }
+                                        >
+                                            {nextUpHabit ? "Belgilash" : "Bajarildi"}
+                                        </ActionBtn>
+                                    )}
+                                    <PomodoroButton />
+                                </ActionRow>
+                                <PrayerPill />
                             </StatCardWrap>
 
                             <StatCardWrap>
@@ -849,6 +857,8 @@ const Dashboard = () => {
                             </Col>
 
                             <Col>
+                                <GoalsCard />
+
                                 <SectionCard style={{ padding: "20px 24px" }} $prop="weekly_progress">
                                     <WeeklyHeader>
                                         <WeeklyTitle>Haftalik progress</WeeklyTitle>
