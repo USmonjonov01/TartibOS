@@ -187,9 +187,9 @@ export const StatPill = styled.div`
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 118px;
+    min-width: 0;
     height: 62px;
-    padding: 0 16px;
+    padding: 0 12px;
     background: ${tokens.colors.surface};
     border: 1px solid ${colors.border};
     border-radius: ${tokens.radius.md};
@@ -218,7 +218,7 @@ export const LevelPillTrack = styled.div`
     display: flex;
     align-items: stretch;
     gap: 5px;
-    max-width: 200px;
+    max-width: 176px;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scrollbar-width: none;

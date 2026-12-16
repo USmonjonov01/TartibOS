@@ -24,7 +24,20 @@ const Bar = styled.span`
 export default function SabotPill() {
     const navigate = useNavigate();
     const d = useSabot();
-    if (!d) return null;
+    // Yuklanguncha ham joyini egallab turadi — tugmalar qatori yuklangach sakramasin
+    if (!d) {
+        return (
+            <Pill title="Intizom darajasi yuklanmoqda">
+                <PillIconBox $bg={tokens.colors.amberSoft}>
+                    <Anchor size={14} color={tokens.colors.amber} />
+                </PillIconBox>
+                <PillBody>
+                    <PillValue>—</PillValue>
+                    <PillLabel>Sabot</PillLabel>
+                </PillBody>
+            </Pill>
+        );
+    }
     const max = d.level >= d.maxLevel;
     const pct = max ? 100 : Math.floor((d.levelXp / d.levelNeed) * 100);
 
