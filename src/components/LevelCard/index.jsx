@@ -10,7 +10,7 @@ const Card = styled.button`
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 18px 22px;
+    padding: 10px 12px;
     margin-bottom: 24px;
     border-radius: ${tokens.radius.lg};
     border: 1px solid ${tokens.colors.hairline};
