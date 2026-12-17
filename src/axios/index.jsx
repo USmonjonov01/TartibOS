@@ -1,5 +1,6 @@
 import axios from "axios";
 import { attachNetworkNotifier } from "./networkNotifier";
+import { API_BASE, pick } from "./baseUrl";
 
 const attachAuthInterceptor = (apiInstance) => {
     apiInstance.interceptors.request.use((config) => {
@@ -13,14 +14,14 @@ const attachAuthInterceptor = (apiInstance) => {
 
 // Foydalanuvchi ro'yxatdan o'tishi / kirishi uchun
 export const authApi = axios.create({
-    baseURL: import.meta.env.VITE_API,
+    baseURL: API_BASE,
 });
 attachAuthInterceptor(authApi);
 attachNetworkNotifier(authApi, "Hisob");
 
 // Routine (odatlar) va haftalik statuslar uchun
 export const routineApi = axios.create({
-    baseURL: import.meta.env.VITE_API_ROUTINE,
+    baseURL: pick(import.meta.env.VITE_API_ROUTINE),
 });
 attachAuthInterceptor(routineApi);
 attachNetworkNotifier(routineApi, (config) =>
@@ -29,20 +30,20 @@ attachNetworkNotifier(routineApi, (config) =>
 
 // Missiyalar va kunlik review uchun
 export const missionApi = axios.create({
-    baseURL: import.meta.env.VITE_API_MISSIONS,
+    baseURL: pick(import.meta.env.VITE_API_MISSIONS),
 });
 attachAuthInterceptor(missionApi);
 attachNetworkNotifier(missionApi, "Missiya");
 
 export const dailyReviewApi = axios.create({
-    baseURL: import.meta.env.VITE_API_DAILYREVIEW,
+    baseURL: pick(import.meta.env.VITE_API_DAILYREVIEW),
 });
 attachAuthInterceptor(dailyReviewApi);
 attachNetworkNotifier(dailyReviewApi, "Kunlik xulosa");
 
 // Maqsadlar (Goal) va Yo'l xaritasi bosqichlari uchun
 export const goalApi = axios.create({
-    baseURL: import.meta.env.VITE_API_GOALS,
+    baseURL: pick(import.meta.env.VITE_API_GOALS),
 });
 attachAuthInterceptor(goalApi);
 attachNetworkNotifier(goalApi, (config) =>
