@@ -1,495 +1,533 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
     ArrowRight,
-    CheckCircle2,
-    BarChart2,
-    RefreshCw,
-    Target,
-    FileText,
-    Shield,
-    ChevronDown,
-    Lock,
-    UserCheck,
-    SlidersHorizontal,
-    Send,
-    Sparkles,
     Bot,
-    LineChart,
-    Circle,
+    CalendarDays,
+    Check,
+    ChevronDown,
+    MessageCircle,
+    Sparkles,
+    Timer,
 } from "lucide-react";
-import {
-    Wrapper,
-    Nav,
-    NavInner,
-    LogoBox,
-    LogoIcon,
-    LogoText,
-    NavActions,
-    BtnGhost,
-    BtnPrimary,
-    BtnPrimaryLg,
-    BtnSecondaryLg,
-    BtnCta,
-    HeroSection,
-    HeroInner,
-    Badge,
-    BadgeDot,
-    HeroTitle,
-    GradientSpan,
-    HeroDesc,
-    HeroActions,
-    PreviewCard,
-    PreviewBar,
-    PreviewDot,
-    PreviewUrl,
-    PreviewBody,
-    MiniSidebar,
-    MiniLogoRow,
-    MiniLogoIcon,
-    MiniLogoText,
-    MiniNavItem,
-    MiniContent,
-    MiniDate,
-    MiniGreeting,
-    MiniStatsGrid,
-    MiniStatCard,
-    MiniStatLabel,
-    MiniStatValue,
-    MiniHabitsCard,
-    MiniHabitsTitle,
-    MiniHabitRow,
-    MiniHabitDot,
-    MiniHabitName,
-    FeaturesSection,
-    FeaturesHeader,
-    FeaturesTitle,
-    FeaturesDesc,
-    FeaturesGrid,
-    FeatureCard,
-    FeatureIconBox,
-    FeatureTitle,
-    FeatureDesc,
-    CTASection,
-    CTABox,
-    CTATitle,
-    CTADesc,
-    StepsSection,
-    StepsHeader,
-    StepsEyebrow,
-    StepsTitle,
-    StepsGrid,
-    StepCard,
-    StepNumber,
-    StepTitle,
-    StepDesc,
-    FAQSection,
-    FAQHeader,
-    FAQTitle,
-    FAQList,
-    FAQItem,
-    FAQQuestion,
-    FAQAnswer,
-    FAQAnswerInner,
-    Footer,
-    colors,
-    TrustSection,
-    TrustBox,
-    TrustHeader,
-    TrustEyebrow,
-    TrustTitle,
-    TrustLead,
-    TrustGrid,
-    TrustCard,
-    TrustIconBox,
-    TrustCardTitle,
-    TrustCardDesc,
-    AISection,
-    AIHeader,
-    AIBadge,
-    AITitle,
-    AIDesc,
-    AITimeline,
-    AIStageCard,
-    AIStageStatus,
-    AIStageDot,
-    AIStageTitle,
-    AIStageList,
-    AIStageItem,
-} from "./style";
-import TartibOSLogo from "../../assets/icons/TartibOS1.png"
-import DashboardPage from "../../assets/images/dashboardimage.png"
+import "./home.css";
+import TartibOSLogo from "../../assets/icons/TartibOS1.png";
 
+/* ---------- Hero kartasi uchun namuna kun ---------- */
 
-const features = [
-    {
-        icon: CheckCircle2,
-        color: colors.primary,
-        bg: colors.primaryLight,
-        title: "Fundamental odatlar",
-        desc: "Kundalik tizimingizni fundamental odatlar asosida quring. Har bir kun uchun aniq yo'l xaritasi.",
-    },
-    {
-        icon: Target,
-        color: colors.accent,
-        bg: colors.accentLight,
-        title: "Missiyalar",
-        desc: "Kunlik, haftalik va kelgusi missiyalarni boshqaring. Muhimlik darajasi bilan tartiblang.",
-    },
-    {
-        icon: BarChart2,
-        color: colors.success,
-        bg: colors.successLight,
-        title: "Statistika",
-        desc: "Intizom va ijro ko'rsatkichlaringizni kuzating. Ma'lumotga asoslangan qarorlar qabul qiling.",
-    },
-    {
-        icon: FileText,
-        color: colors.warning,
-        bg: colors.warningLight,
-        title: "Kunlik review",
-        desc: "Har kuni refleksiya qiling. Yutuqlar va xatolardan o'rganing. Ertangi kun uchun fokus qiling.",
-    },
-    {
-        icon: RefreshCw,
-        color: colors.primary,
-        bg: colors.primaryLight,
-        title: "Routine tizimi",
-        desc: "Versiyalangan odat tizimi. O'zgarishlarni kuzating va odatlaringizni doimiy takomillashtiring.",
-    },
-    {
-        icon: Shield,
-        color: colors.accent,
-        bg: colors.accentLight,
-        title: "Shaxsiy tizim",
-        desc: "TartibOS faqat sizning tizimingiz. Ma'lumotlar xavfsiz, interfeys toza va qulay.",
-    },
+const HABITS = [
+    { id: "wake", name: "Uyg'onish", time: "06:00", from: 6, to: 6.25 },
+    { id: "wash", name: "Yuvinish", time: "06:15", from: 6.25, to: 6.5 },
+    { id: "food", name: "Nonushta", time: "06:30", from: 6.5, to: 7 },
+    { id: "sport", name: "Sport", time: "18:00", from: 18, to: 20, now: true },
+    { id: "book", name: "Kitob o'qish", time: "20:00", from: 20, to: 20.7 },
+    { id: "guitar", name: "Gitara", time: "21:00", from: 21, to: 21.5 },
+    { id: "sleep", name: "Uyqu", time: "22:30", from: 22.5, to: 24 },
 ];
 
-const miniNav = [
-    { label: "Dashboard", active: true },
-    { label: "Missions", active: false },
-    { label: "Routine", active: false },
-    { label: "Statistics", active: false },
-    { label: "Review", active: false },
-];
+// Kunning o'rtasidagi bandlik (kollej) — chiziqda ko'rinadi, ro'yxatda emas
+const BUSY = { from: 8.5, to: 14 };
+const SABOT_PER_HABIT = 4;
+const pct = (h) => `${(h / 24) * 100}%`;
 
-const miniHabits = [
-    { name: "☀️ Ertalabki routine", done: true },
-    { name: "💪 Sport", done: true },
-    { name: "📖 Kitob o'qish", done: false },
-];
+const INTRO = ["wake", "wash", "food"];
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const steps = [
-    {
-        title: "Ro'yxatdan o'ting",
-        desc: "Bir necha soniyada hisob yarating — murakkab sozlash shart emas.",
-    },
-    {
-        title: "Tizimingizni quring",
-        desc: "Fundamental odatlar, missiyalar va routine'laringizni kiriting.",
-    },
-    {
-        title: "Kuzatib boring",
-        desc: "Har kuni belgilang, baholang — tizim statistikangizni o'zi hisoblaydi.",
-    },
-];
+function DayCard() {
+    // Harakat kamaytirilgan bo'lsa, darhol tayyor holat ko'rsatiladi
+    const [done, setDone] = useState(() => new Set(reducedMotion() ? INTRO : []));
 
-const trustPoints = [
-    {
-        icon: Lock,
-        title: "Faqat sizga tegishli",
-        desc: "Har bir odat, missiya va yozuv baza darajasida sizning hisobingizga bog'langan. Boshqa hech kim — hatto TartibOS jamoasi ham — ma'lumotlaringizni ko'rmaydi.",
-    },
-    {
-        icon: UserCheck,
-        title: "Reklama va tashqi ta'sir yo'q",
-        desc: "TartibOS sizga hech narsa sotmaydi, ma'lumotlaringizni uchinchi tomonlarga bermaydi. Bu — sizning shaxsiy intizom kundaligingiz.",
-    },
-    {
-        icon: SlidersHorizontal,
-        title: "To'liq moslashuvchan",
-        desc: "Odatlar, missiyalar va maqsadlar — bari siz belgilagan tuzilma bo'yicha ishlaydi. Boshqa birov uchun yozilgan shablon emas.",
-    },
-    {
-        icon: Send,
-        title: "Telegram bilan birga yuradi",
-        desc: "Eslatmalar va kunlik missiyalar Telegram botga ham keladi — tizim doim qo'lingizning ostida, brauzerni ochmasangiz ham.",
-    },
-];
+    // Sahifa ochilganda uchta odat birin-ketin belgilanadi — yagona "sahna"
+    useEffect(() => {
+        if (reducedMotion()) return undefined;
+        const timers = INTRO.map((id, i) =>
+            setTimeout(() => setDone((prev) => new Set(prev).add(id)), 700 + i * 420)
+        );
+        return () => timers.forEach(clearTimeout);
+    }, []);
 
-const aiStages = [
-    {
-        status: "live",
-        statusLabel: "Hozir ishlayapti",
-        title: "AI bilan maqsad yo'l xaritasi",
-        pulse: true,
-        items: [
-            { done: true, text: "Yo'l xaritasida yangi maqsad kiritsangiz, AI uni boshidan oxirigacha bosqichlarga bo'lib beradi" },
-            { done: true, text: "Har bir bosqich uchun aniq unvon (masalan \"Junior Backend\") ham AI tomonidan taklif qilinadi" },
-            { done: true, text: "Telegram bot orqali kunlik missiya va eslatmalar avtomatik yetkaziladi" },
-        ],
-    },
-    {
-        status: "next",
-        statusLabel: "Tez orada",
-        title: "Shaxsiy AI tahlilchi",
-        items: [
-            { text: "Statistikangiz asosida haftalik AI xulosasi — qayerda kuchli, qayerda tanaffus qilayotganingiz" },
-            { text: "Kunlik review'ni AI o'qib, ertangi kun uchun bitta aniq fokus taklif qiladi" },
-            { text: "Odat bajarilish vaqtingizga qarab eslatmalarni aqlli qayta rejalashtirish" },
-        ],
-    },
-    {
-        status: "future",
-        statusLabel: "Kelajak rejasi",
-        title: "To'liq AI hamrohlik",
-        items: [
-            { text: "Telegram botdagi suhbat orqali AI koch — savol-javob tarzida maslahat" },
-            { text: "Ovozli xabar bilan missiya va odat qo'shish" },
-            { text: "Uzoq muddatli maqsadlar uchun bashoratli progress tahlili" },
-        ],
-    },
-];
+    const toggle = (id) =>
+        setDone((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
 
-const faqs = [
-    {
-        q: "TartibOS bepulmi?",
-        a: "Ha, TartibOS'ning asosiy imkoniyatlari — odatlar, missiyalar, statistika va review — bepul.",
-    },
-    {
-        q: "Ma'lumotlarim xavfsizmi?",
-        a: "Ma'lumotlaringiz shifrlangan holda saqlanadi va faqat sizga tegishli. Hech kim boshqa foydalanuvchi ma'lumotlariga kira olmaydi.",
-    },
-    {
-        q: "Mobil qurilmada ishlaydimi?",
-        a: "Ha, TartibOS istalgan brauzerda — kompyuter yoki telefonda — bab-baravar qulay ishlaydi.",
-    },
-    {
-        q: "Odatlarimni qanday baholayman?",
-        a: "Har bir odatni bajarganingizda 5 yulduzchagacha baho berasiz. Bu tizimga odatning shunchaki bajarilganini emas, qanchalik sifatli bajarilganini ham hisobga olish imkonini beradi.",
-    },
-];
-
-const Home = () => {
-    const navigate = useNavigate();
-    const [openFaq, setOpenFaq] = useState(0);
+    const percent = Math.round((done.size / HABITS.length) * 100);
 
     return (
-        <Wrapper>
-            {/* Nav */}
-            <Nav>
-                <NavInner>
-                    <LogoBox>
-                        <LogoIcon>
-                            <img width="100%" style={{ overflow: "hidden", borderRadius: "6px" }} src={TartibOSLogo} alt="TartibOS" />
-                        </LogoIcon>
-                        <LogoText>TartibOS</LogoText>
-                    </LogoBox>
-                    <NavActions>
-                        <BtnGhost onClick={() => navigate("/sign-in")}>
-                            Kirish
-                        </BtnGhost>
-                        <BtnPrimary onClick={() => navigate("/sign-up")}>
-                            Boshlash
-                        </BtnPrimary>
-                    </NavActions>
-                </NavInner>
-            </Nav>
+        <div className="day" role="group" aria-label="TartibOS bosh sahifasi namunasi">
+            <div className="day__top">
+                <div>
+                    <div className="day__date mono">Chorshanba, 17-dekabr</div>
+                    <div className="day__title">Bugungi intizom</div>
+                    <div className="day__sabot mono" aria-live="polite">
+                        Sabot +{done.size * SABOT_PER_HABIT}
+                    </div>
+                </div>
+                <div className="ring mono" style={{ "--p": percent }} aria-label={`${percent} foiz bajarildi`}>
+                    <span>{percent}%</span>
+                </div>
+            </div>
 
-            {/* Hero */}
-            <HeroSection>
-                <HeroInner>
-                    <Badge>
-                        <BadgeDot />
-                        Shaxsiy intizom tizimi
-                    </Badge>
+            <div className="lane" aria-hidden="true">
+                <i style={{ left: pct(BUSY.from), width: pct(BUSY.to - BUSY.from) }} />
+                {HABITS.map((h) => (
+                    <i
+                        key={h.id}
+                        className={done.has(h.id) ? "" : h.now ? "is-now" : "is-wait"}
+                        style={{ left: pct(h.from), width: pct(h.to - h.from) }}
+                    />
+                ))}
+            </div>
+            <div className="lane__ticks mono" aria-hidden="true">
+                <span>00</span>
+                <span>06</span>
+                <span>12</span>
+                <span>18</span>
+                <span>24</span>
+            </div>
 
-                    <HeroTitle>
-                        Tartibni <GradientSpan>tizimga</GradientSpan> aylantir.
-                    </HeroTitle>
+            <ul className="habits">
+                {HABITS.map((h) => (
+                    <li key={h.id}>
+                        <button
+                            type="button"
+                            className={`habit${done.has(h.id) ? " is-done" : ""}`}
+                            onClick={() => toggle(h.id)}
+                            aria-pressed={done.has(h.id)}
+                        >
+                            <span className="habit__box">
+                                <Check size={14} strokeWidth={3} />
+                            </span>
+                            <span className="habit__name">{h.name}</span>
+                            <span className="habit__time mono">{h.time}</span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
 
-                    <HeroDesc>
-                        TartibOS kundalik odatlar, missiyalar va progressni
-                        boshqarishga yordam beradigan shaxsiy intizom tizimi.
-                    </HeroDesc>
-
-                    <HeroActions>
-                        <BtnPrimaryLg onClick={() => navigate("/sign-up")}>
-                            Bepul boshlash <ArrowRight size={18} />
-                        </BtnPrimaryLg>
-                    </HeroActions>
-                </HeroInner>
-
-                {/* App preview */}
-                <PreviewCard>
-               <img width="100%" style={{ overflow: "hidden", borderRadius: "6px" }} src={DashboardPage}/>
-                </PreviewCard>
-            </HeroSection>
-
-            <br />
-            <br />
-            <br />
-
-            {/* "Bu mening shaxsiy tizimimmi?" javobi */}
-            <TrustSection>
-                <TrustBox>
-                    <TrustHeader>
-                        <TrustEyebrow>Shaxsiylik</TrustEyebrow>
-                        <TrustTitle>TartibOS — bu to'liq sizning shaxsiy tizimingiz</TrustTitle>
-                        <TrustLead>
-                            TartibOS umumiy shablon emas. Har bir hisob alohida, ma'lumotlar bazasi darajasida
-                            izolyatsiya qilingan — siz kiritgan odat, missiya va maqsad faqat sizga ko'rinadi va
-                            faqat siz uchun ishlaydi.
-                        </TrustLead>
-                    </TrustHeader>
-                    <TrustGrid>
-                        {trustPoints.map((t) => {
-                            const Icon = t.icon;
-                            return (
-                                <TrustCard key={t.title}>
-                                    <TrustIconBox>
-                                        <Icon size={18} color={colors.primary} />
-                                    </TrustIconBox>
-                                    <TrustCardTitle>{t.title}</TrustCardTitle>
-                                    <TrustCardDesc>{t.desc}</TrustCardDesc>
-                                </TrustCard>
-                            );
-                        })}
-                    </TrustGrid>
-                </TrustBox>
-            </TrustSection>
-
-            {/* AI integratsiyasi yo'l xaritasi */}
-            <AISection>
-                <AIHeader>
-                    <AIBadge>
-                        <Sparkles size={13} />
-                        AI integratsiyasi
-                    </AIBadge>
-                    <AITitle>TartibOS AI bilan birga o'sadi</AITitle>
-                    <AIDesc>
-                        Sun'iy intellekt TartibOS'da allaqachon ishlayapti — va bu faqat boshlanish. Quyida hozirgi
-                        holat va kelgusi rejalarni ko'rishingiz mumkin.
-                    </AIDesc>
-                </AIHeader>
-                <AITimeline>
-                    {aiStages.map((stage) => {
-                        const StatusIcon = stage.status === "live" ? Sparkles : stage.status === "next" ? LineChart : Bot;
-                        return (
-                            <AIStageCard key={stage.title} $status={stage.status}>
-                                <AIStageStatus $status={stage.status}>
-                                    <AIStageDot $pulse={stage.pulse} />
-                                    {stage.statusLabel}
-                                </AIStageStatus>
-                                <AIStageTitle>
-                                    <StatusIcon size={15} style={{ marginRight: 6, verticalAlign: -2 }} />
-                                    {stage.title}
-                                </AIStageTitle>
-                                <AIStageList>
-                                    {stage.items.map((item, i) => (
-                                        <AIStageItem key={i} $done={item.done}>
-                                            {item.done ? <CheckCircle2 size={14} /> : <Circle size={8} style={{ marginTop: 5 }} />}
-                                            {item.text}
-                                        </AIStageItem>
-                                    ))}
-                                </AIStageList>
-                            </AIStageCard>
-                        );
-                    })}
-                </AITimeline>
-            </AISection>
-
-            {/* Qanday ishlaydi */}
-            <StepsSection>
-                <StepsHeader>
-                    <StepsEyebrow>Qanday ishlaydi</StepsEyebrow>
-                    <StepsTitle>Uch qadamda boshlang</StepsTitle>
-                </StepsHeader>
-                <StepsGrid>
-                    {steps.map((step, i) => (
-                        <StepCard key={step.title}>
-                            <StepNumber>{i + 1}</StepNumber>
-                            <StepTitle>{step.title}</StepTitle>
-                            <StepDesc>{step.desc}</StepDesc>
-                        </StepCard>
-                    ))}
-                </StepsGrid>
-            </StepsSection>
-
-            {/* Features */}
-            <FeaturesSection>
-                <FeaturesHeader>
-                    <FeaturesTitle>Hamma narsa bir joyda</FeaturesTitle>
-                    <FeaturesDesc>
-                        TartibOS kundalik hayotingizni boshqarish uchun zarur
-                        bo'lgan barcha vositalarni birlashtiradi.
-                    </FeaturesDesc>
-                </FeaturesHeader>
-
-                <FeaturesGrid>
-                    {features.map((f, i) => {
-                        const Icon = f.icon;
-                        return (
-                            <FeatureCard key={i}>
-                                <FeatureIconBox $bg={f.bg}>
-                                    <Icon size={22} color={f.color} />
-                                </FeatureIconBox>
-                                <FeatureTitle>{f.title}</FeatureTitle>
-                                <FeatureDesc>{f.desc}</FeatureDesc>
-                            </FeatureCard>
-                        );
-                    })}
-                </FeaturesGrid>
-            </FeaturesSection>
-
-            {/* FAQ */}
-            <FAQSection>
-                <FAQHeader>
-                    <FAQTitle>Savol-javoblar</FAQTitle>
-                </FAQHeader>
-                <FAQList>
-                    {faqs.map((item, i) => {
-                        const isOpen = openFaq === i;
-                        return (
-                            <FAQItem key={item.q}>
-                                <FAQQuestion
-                                    type="button"
-                                    $open={isOpen}
-                                    onClick={() => setOpenFaq(isOpen ? null : i)}
-                                >
-                                    {item.q}
-                                    <ChevronDown size={18} />
-                                </FAQQuestion>
-                                <FAQAnswer $open={isOpen}>
-                                    <FAQAnswerInner>{item.a}</FAQAnswerInner>
-                                </FAQAnswer>
-                            </FAQItem>
-                        );
-                    })}
-                </FAQList>
-            </FAQSection>
-
-            {/* CTA */}
-            <CTASection>
-                <CTABox>
-                    <CTATitle>Bugundan boshlang</CTATitle>
-                    <CTADesc>
-                        Minglab odamlar TartibOS bilan kundalik
-                        intizomlarini yaxshilashyapti. Siz ham qo'shiling.
-                    </CTADesc>
-                    <BtnCta onClick={() => navigate("/sign-up")}>
-                        Hisob yaratish <ArrowRight size={18} />
-                    </BtnCta>
-                </CTABox>
-            </CTASection>
-
-            {/* Footer */}
-            <Footer>
-                <span>© 2026 TartibOS — Shaxsiy intizom tizimi</span>
-            </Footer>
-        </Wrapper>
+            <div className="day__next">
+                <div>
+                    <small>Navbatdagi ish</small>
+                    <b>Sport · 18:00–20:00</b>
+                </div>
+                <span className="chip">
+                    <Timer size={14} /> Fokus boshlash
+                </span>
+            </div>
+        </div>
     );
-};
+}
 
-export default Home;
+/* ---------- Kontent ---------- */
+
+const STEPS = [
+    {
+        title: "Maqsadni yozing",
+        text: "Nomi va qisqa tavsif yetarli. Muddat bo'lsa, uni ham kiriting.",
+    },
+    {
+        title: "Bo'sh vaqtingizni belgilang",
+        text: "Kunning qaysi qismida ishlay olasiz va kuniga necha soat ajratasiz — AI shunga qarab rejalaydi.",
+    },
+    {
+        title: "AI strategiya va bosqichlar tuzadi",
+        text: "Maqsad bosqichlarga bo'linadi, har bir bosqichga haftalik ritm va ish hajmi beriladi.",
+    },
+    {
+        title: "Odatlarni o'zingiz tasdiqlaysiz",
+        text: "AI faqat taklif qiladi. Vaqtini tahrirlaysiz, mavjud jadvalingiz bilan to'qnashuvni tizim ko'rsatadi, tasdiqlamaguncha hech narsa saqlanmaydi.",
+    },
+];
+
+const INCLUDED = [
+    "Fundamental odatlar va haftalik jadval",
+    "Missiyalar: kunlik, haftalik, keyingi",
+    "Maqsad, yo'l xaritasi va AI strategiya",
+    "AI odat takliflari",
+    "Kunlik AI chellenj",
+    "Sabot: intizom darajasi",
+    "Fokus taymeri (Pomodoro)",
+    "Namoz vaqtlari va Ramazon hisobi",
+    "Haftalik statistika va AI xulosa",
+    "Telegram bot: eslatma va xulosa",
+];
+
+const FAQS = [
+    {
+        q: "TartibOS bepulmi?",
+        a: "Ha. Odatlar, missiyalar, maqsadlar, AI strategiya, chellenj, fokus taymeri, statistika va Telegram bot uchun to'lov olinmaydi. Alohida pullik bo'lim yo'q.",
+    },
+    {
+        q: "AI mening jadvalimni o'zgartirib yubormaydimi?",
+        a: "Yo'q. AI odat va missiya taklif qiladi, siz vaqtini tahrirlab tasdiqlaysiz. Mavjud odatlaringiz bilan to'qnashsa, taklif ostida ogohlantirish chiqadi. Tasdiqlamaguncha hech narsa saqlanmaydi.",
+    },
+    {
+        q: "Sabot nima?",
+        a: "Intizom darajangiz. Odat, missiya, bosqich va fokus seansini bajarsangiz sabot oshadi, kunni o'tkazib yuborsangiz kamayadi. Bosh sahifa va Taraqqiyot bo'limida ko'rasiz.",
+    },
+    {
+        q: "Namoz va ro'zani hisoblash majburiymi?",
+        a: "Yo'q. Bu Profil bo'limida o'zingiz yoqadigan sozlama. Yoqsangiz, namoz va Ramazon ro'zasi sabotga qo'shiladi.",
+    },
+    {
+        q: "Telegramsiz ishlaydimi?",
+        a: "Ha. Bot ixtiyoriy: u eslatma, kunlik chellenj va haftalik xulosani Telegramga yetkazadi. Hammasi saytda ham bor.",
+    },
+    {
+        q: "Ma'lumotlarim kimga ko'rinadi?",
+        a: "Faqat sizga. Har bir odat, missiya va yozuv sizning hisobingizga bog'langan, reklama yo'q, ma'lumotlar uchinchi tomonga berilmaydi.",
+    },
+];
+
+/* ---------- Sahifa ---------- */
+
+export default function Home() {
+    return (
+        <div className="tos">
+            <header className="tos-nav">
+                <div className="tos-wrap tos-nav__in">
+                    <Link to="/" className="tos-brand" aria-label="TartibOS bosh sahifa">
+                        <img src={TartibOSLogo} width="32" height="32" alt="" />
+                        TartibOS
+                    </Link>
+                    <nav className="tos-links" aria-label="Bo'limlar">
+                        <a href="#yol">Qanday ishlaydi</a>
+                        <a href="#imkoniyat">Imkoniyatlar</a>
+                        <a href="#telegram">Telegram</a>
+                        <a href="#savol">Savollar</a>
+                    </nav>
+                    <div className="tos-nav__act">
+                        <Link to="/sign-in" className="tos-btn tos-btn--line tos-btn--sm">
+                            Kirish
+                        </Link>
+                        <Link to="/sign-up" className="tos-btn tos-btn--main tos-btn--sm">
+                            Boshlash
+                        </Link>
+                    </div>
+                </div>
+            </header>
+
+            <main>
+                <section className="tos-hero">
+                    <div className="tos-wrap tos-hero__grid">
+                        <div>
+                            <h1 className="tos-h1">Maqsadni yozing. Kunni TartibOS tartibga soladi.</h1>
+                            <p className="tos-lead">
+                                AI maqsadingizni bosqichlarga bo'lib, bosqichlarni kunning bo'sh vaqtiga
+                                joylaydi. Sizga faqat har kuni belgilab borish qoladi.
+                            </p>
+                            <div className="tos-cta">
+                                <Link to="/sign-up" className="tos-btn tos-btn--main">
+                                    Bepul boshlash <ArrowRight size={18} />
+                                </Link>
+                                <Link to="/sign-in" className="tos-btn tos-btn--line">
+                                    Hisobim bor
+                                </Link>
+                            </div>
+                            <ul className="tos-facts">
+                                <li>
+                                    <Check size={16} /> Bepul, obunasiz
+                                </li>
+                                <li>
+                                    <Check size={16} /> Telegram bilan ishlaydi
+                                </li>
+                                <li>
+                                    <Check size={16} /> Reklamasiz
+                                </li>
+                            </ul>
+                        </div>
+                        <DayCard />
+                    </div>
+                </section>
+
+                <section className="tos-sec tos-sec--alt" id="yol">
+                    <div className="tos-wrap">
+                        <h2 className="tos-h2">Maqsaddan kunlik odatgacha to'rt qadamda</h2>
+                        <p className="tos-sub">
+                            "Yil oxirigacha 10 ta kitob o'qish" kabi maqsad aniq kundalik ishga aylanadi.
+                            Mana shunday natija olasiz.
+                        </p>
+
+                        <div className="path">
+                            <ol className="steps">
+                                {STEPS.map((s) => (
+                                    <li className="step" key={s.title}>
+                                        <h3>{s.title}</h3>
+                                        <p>{s.text}</p>
+                                    </li>
+                                ))}
+                            </ol>
+
+                            <div className="plan" aria-label="AI tuzgan reja namunasi">
+                                <div className="plan__goal">Yil oxirigacha 10 ta kitob o'qish</div>
+                                <ul className="plan__meta">
+                                    <li>Kechqurun</li>
+                                    <li>Kuniga 30 daqiqa</li>
+                                    <li>Haftada 5 kun</li>
+                                    <li>Muddat: 31-dekabr</li>
+                                </ul>
+                                <p className="plan__strategy">
+                                    Avval o'qish odatini shakllantiramiz: kuniga 15 betdan. Keyin hajm
+                                    oshadi, har oyda bitta kitob tugaydi.
+                                </p>
+                                <ul className="stages">
+                                    <li className="stage is-done">
+                                        <b>Kitoblar ro'yxatini tuzish</b>
+                                        <span className="mono">1-hafta</span>
+                                        <small>10 ta kitob, qisqadan uzunga</small>
+                                    </li>
+                                    <li className="stage">
+                                        <b>Kuniga 15 bet odati</b>
+                                        <span className="mono">2–4-hafta</span>
+                                        <small>Faqat kechki soat 20:00 dan keyin</small>
+                                    </li>
+                                    <li className="stage">
+                                        <b>Birinchi kitobni tugatish</b>
+                                        <span className="mono">5–6-hafta</span>
+                                        <small>Haftalik o'qilgan betlar hisobi</small>
+                                    </li>
+                                </ul>
+                                <div className="plan__habits">
+                                    <div className="plan__habit">
+                                        <span>Kitob o'qish</span>
+                                        <span className="mono">20:00–20:30 · Du Ch Ju Sh Ya</span>
+                                    </div>
+                                    <p className="plan__note">
+                                        Taklif qilingan odat. Vaqtini o'zgartirib, keyin qo'shasiz.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="tos-sec" id="imkoniyat">
+                    <div className="tos-wrap">
+                        <h2 className="tos-h2">Har kuni yoningizda bo'ladigan qismlar</h2>
+                        <p className="tos-sub">
+                            Reja tuzish yarmi, qolgani uni har kuni ushlab turish. Buning uchun TartibOS'da
+                            quyidagilar bor.
+                        </p>
+
+                        <div className="grid">
+                            <article className="tile tile--3 tile--sabot">
+                                <h3>Sabot: intizom darajangiz</h3>
+                                <p>
+                                    Odat, missiya, bosqich va fokus seansi sabot beradi. Kunni o'tkazib
+                                    yuborsangiz sabot kamayadi, shuning uchun u haqiqiy holatni ko'rsatadi.
+                                </p>
+                                <div className="lvl">
+                                    <b className="mono">5</b>
+                                    <span>daraja</span>
+                                </div>
+                                <div className="bar" style={{ "--w": "68%" }}>
+                                    <i />
+                                </div>
+                                <div className="bar-cap mono">
+                                    <span>680 sabot</span>
+                                    <span>keyingi daraja: 1000</span>
+                                </div>
+                            </article>
+
+                            <article className="tile tile--3">
+                                <h3>Kunlik AI chellenj</h3>
+                                <p>
+                                    Har kuni bitta qisqa topshiriq. Qabul qilsangiz, "Bugungi missiyalar"ga
+                                    tushadi, bajarsangiz sabot qo'shiladi.
+                                </p>
+                                <div className="chal">
+                                    <b>Telefonsiz 30 daqiqa kitob o'qing</b>
+                                    <small className="mono">+35 sabot</small>
+                                    <div className="chal__act">
+                                        <span className="mini mini--on">Qabul qilaman</span>
+                                        <span className="mini">Keyinroq</span>
+                                    </div>
+                                </div>
+                            </article>
+
+                            <article className="tile tile--2">
+                                <h3>Fokus taymeri</h3>
+                                <p>Bitta ishga e'tibor qarating. Tugagach seans hisobga olinadi.</p>
+                                <div className="focus">
+                                    <div className="ring mono">
+                                        <span>15:20</span>
+                                    </div>
+                                    <small>
+                                        Bugun
+                                        <br />
+                                        3 seans, 75 daqiqa
+                                    </small>
+                                </div>
+                            </article>
+
+                            <article className="tile tile--2">
+                                <h3>Namoz va Ramazon</h3>
+                                <p>Xohlasangiz, namoz va ro'za ham sabotga qo'shiladi.</p>
+                                <ul className="times mono">
+                                    <li>
+                                        <span>Peshin</span>
+                                        <span>12:20</span>
+                                    </li>
+                                    <li className="is-next">
+                                        <span>Asr</span>
+                                        <span>15:05</span>
+                                    </li>
+                                    <li>
+                                        <span>Shom</span>
+                                        <span>17:30</span>
+                                    </li>
+                                </ul>
+                            </article>
+
+                            <article className="tile tile--2">
+                                <h3>Haftalik xulosa</h3>
+                                <p>O'tgan haftaga solishtirma va AI fikri.</p>
+                                <div className="week">
+                                    <b className="mono">80%</b>
+                                    <span className="mono">−4%</span>
+                                </div>
+                                <p className="quote">Ishchanlik izchil. Seshanba kunlari odatlar tushib ketyapti.</p>
+                            </article>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="tos-sec tos-sec--alt" id="telegram">
+                    <div className="tos-wrap tg">
+                        <div className="chat" role="img" aria-label="Telegram botdagi suhbat namunasi">
+                            <div className="chat__head">
+                                <img src={TartibOSLogo} width="34" height="34" alt="" />
+                                <div>
+                                    TartibOS bot
+                                    <small>bot</small>
+                                </div>
+                            </div>
+                            <div className="bubble">
+                                <em>Bugungi chellenj</em>
+                                <br />
+                                Telefonsiz 30 daqiqa kitob o'qing. Bajarsangiz +35 sabot.
+                                <small className="mono">18:00</small>
+                            </div>
+                            <div className="kbd">
+                                <span>Qabul qilaman</span>
+                                <span>Keyinroq</span>
+                            </div>
+                            <div className="bubble" style={{ marginTop: 14 }}>
+                                Eslatma: 20:00 da "Kitob o'qish".
+                                <small className="mono">19:55</small>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2 className="tos-h2">Brauzerni ochmasangiz ham, tizim yoningizda</h2>
+                            <p className="tos-sub">
+                                Botni profilingizdan bir marta ulaysiz. Keyin kerakli narsalar Telegramning
+                                o'ziga keladi.
+                            </p>
+                            <ul className="tg__list">
+                                <li>
+                                    <MessageCircle size={22} />
+                                    <div>
+                                        <b>Odat eslatmalari</b>
+                                        <span>Vaqti kelganda xabar keladi, javobni shu yerning o'zida berasiz.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <Sparkles size={22} />
+                                    <div>
+                                        <b>Kunlik chellenj</b>
+                                        <span>Qabul qilish yoki keyinga qoldirish bitta bosishda.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <CalendarDays size={22} />
+                                    <div>
+                                        <b>Haftalik ko'rinish va statistika</b>
+                                        <span>/haftalik va /statistika buyruqlari natijani darhol beradi.</span>
+                                    </div>
+                                </li>
+                                <li>
+                                    <Bot size={22} />
+                                    <div>
+                                        <b>AI xulosa va strategiya</b>
+                                        <span>Haftalik tahlil va maqsad strategiyasi botda ham bor.</span>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section className="tos-sec" id="narx">
+                    <div className="tos-wrap free">
+                        <div>
+                            <h2 className="tos-h2">Hammasi bepul. Yopiq "Premium" bo'lim yo'q.</h2>
+                            <p className="tos-sub">
+                                Siz ko'rgan har bir imkoniyat hisob ochgan zahoti ishlaydi. Karta so'ralmaydi,
+                                sinov muddati yo'q.
+                            </p>
+                            <div className="tos-cta">
+                                <Link to="/sign-up" className="tos-btn tos-btn--main">
+                                    Hisob yaratish <ArrowRight size={18} />
+                                </Link>
+                            </div>
+                        </div>
+                        <ul className="incl">
+                            {INCLUDED.map((t) => (
+                                <li key={t}>
+                                    <Check size={18} strokeWidth={2.5} />
+                                    {t}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </section>
+
+                <section className="tos-sec tos-sec--alt" id="savol">
+                    <div className="tos-wrap">
+                        <h2 className="tos-h2">Savollar</h2>
+                        <div className="faq">
+                            {FAQS.map((f, i) => (
+                                <details key={f.q} open={i === 0}>
+                                    <summary>
+                                        {f.q}
+                                        <ChevronDown size={20} />
+                                    </summary>
+                                    <p>{f.a}</p>
+                                </details>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="final">
+                    <div className="tos-wrap">
+                        <div className="final__box">
+                            <div>
+                                <h2>Birinchi maqsadingizni bugun yozing</h2>
+                                <p>Ro'yxatdan o'tish bir daqiqa oladi.</p>
+                            </div>
+                            <Link to="/sign-up" className="tos-btn tos-btn--main">
+                                Bepul boshlash <ArrowRight size={18} />
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer className="tos-foot">
+                <div className="tos-wrap tos-foot__in">
+                    <span>© 2026 TartibOS. Shaxsiy intizom tizimi</span>
+                    <nav aria-label="Pastki havolalar">
+                        <Link to="/sign-in">Kirish</Link>
+                        <Link to="/sign-up">Ro'yxatdan o'tish</Link>
+                        <a href="#savol">Savollar</a>
+                    </nav>
+                </div>
+            </footer>
+        </div>
+    );
+}
