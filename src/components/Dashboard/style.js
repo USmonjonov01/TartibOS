@@ -1201,3 +1201,53 @@ export const GoalTrack = styled.div`
         background: ${tokens.colors.amber};
     }
 `;
+
+// Odat holatini tanlash oynasi
+export const ModalBack = styled.button`
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 1px solid ${colors.border};
+    border-radius: 10px;
+    background: transparent;
+    color: ${colors.textMuted || colors.textSubtle};
+    cursor: pointer;
+    transition: background 0.15s ease;
+
+    &:hover {
+        background: ${colors.border};
+    }
+`;
+
+export const StateChoices = styled.div`
+    margin-top: 18px;
+    display: grid;
+    gap: 10px;
+`;
+
+export const StateBtn = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 52px;
+    padding: 0 16px;
+    border-radius: 12px;
+    border: 1.5px solid ${({ $active, $tone }) => ($active ? $tone : colors.border)};
+    background: ${({ $active, $soft }) => ($active ? $soft : "transparent")};
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+        background: ${({ $soft }) => $soft};
+        border-color: ${({ $tone }) => $tone};
+    }
+`;

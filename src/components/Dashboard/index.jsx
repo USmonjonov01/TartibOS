@@ -14,6 +14,7 @@ import {
     Star,
     Mail,
     X,
+    ArrowLeft,
 } from "lucide-react";
 import { useUser } from "../../context/users";
 import { useRoutine } from "../../context/routine";
@@ -98,6 +99,9 @@ import {
     ModalTextarea,
     ModalActions,
     ModalBtn,
+    ModalBack,
+    StateChoices,
+    StateBtn,
     RatingStarsRow,
     RatingStarBtn,
     RatingHint,
@@ -123,15 +127,6 @@ const PRIORITY_COLORS = {
 };
 
 const priorityColor = (priority) => PRIORITY_COLORS[priority] || colors.textSubtle;
-
-// Holat tsikli: null -> "done" -> "missed" -> "excused" -> null
-// (History sahifasi bilan bir xil mantiq — bitta joyda ikkita xil qoida bo'lmasin)
-const nextHabitState = (current) => {
-    if (!current) return "done";
-    if (current === "done") return "missed";
-    if (current === "missed") return "excused";
-    return null;
-};
 
 const habitStateIcon = (state) => {
     if (state === "done") return <CheckCircle2 size={20} color={colors.success} strokeWidth={2} />;
@@ -175,9 +170,9 @@ const Dashboard = () => {
     const [missionsError, setMissionsError] = useState(null);
     const [habitSyncError, setHabitSyncError] = useState(null);
     const [pendingHabitKey, setPendingHabitKey] = useState(null);
-    const [reasonModal, setReasonModal] = useState(null); // { habit }
+    // Bitta oyna: avval holat tanlanadi, keyin (kerak bo'lsa) baho yoki sabab so'raladi
+    const [habitModal, setHabitModal] = useState(null); // { habit, step: "choose" | "rating" | "reason" }
     const [reasonText, setReasonText] = useState("");
-    const [ratingModal, setRatingModal] = useState(null); // { habit }
     const [hoverStars, setHoverStars] = useState(0);
 
     const fetchMissions = useCallback(async () => {
@@ -402,42 +397,46 @@ const Dashboard = () => {
         [todayKey, currentWeekId, todayHabits.length, saveDayCompletion]
     );
 
+    // Odat bosilganda bitta oyna ochiladi — holat bir marta tanlanadi, serverga ham
+    // bitta so'rov ketadi (avval "bajarildi → bajarilmadi → sababli" tsikli 2–3 so'rov berardi)
     const handleHabitClick = (habit) => {
-        const current = getHabitState(habit);
-        const next = nextHabitState(current);
-        if (next === "excused") {
-            setReasonModal({ habit });
-            setReasonText("");
-        } else if (next === "done") {
-            setRatingModal({ habit });
-            setHoverStars(0);
-        } else {
-            applyHabitStateChange({ habit, newState: next });
+        setHabitModal({ habit, step: "choose" });
+        setReasonText(getHabitState(habit) === "excused" ? getHabitNote(habit) || "" : "");
+        setHoverStars(0);
+    };
+
+    const closeHabitModal = () => {
+        setHabitModal(null);
+        setReasonText("");
+        setHoverStars(0);
+    };
+
+    const handleStatePick = (state) => {
+        if (!habitModal) return;
+        if (state === "done") setHabitModal({ ...habitModal, step: "rating" });
+        else if (state === "excused") setHabitModal({ ...habitModal, step: "reason" });
+        else {
+            // "Bajarilmadi" yoki belgini olib tashlash: qo'shimcha savol yo'q, darhol saqlanadi
+            applyHabitStateChange({ habit: habitModal.habit, newState: state });
+            closeHabitModal();
         }
     };
 
-    const handleReasonConfirm = () => {
-        if (!reasonModal) return;
-        applyHabitStateChange({ habit: reasonModal.habit, newState: "excused", note: reasonText });
-        setReasonModal(null);
-        setReasonText("");
+    const handleModalBack = () => {
+        if (habitModal) setHabitModal({ ...habitModal, step: "choose" });
+        setHoverStars(0);
     };
 
-    const handleReasonCancel = () => {
-        setReasonModal(null);
-        setReasonText("");
+    const handleReasonConfirm = () => {
+        if (!habitModal) return;
+        applyHabitStateChange({ habit: habitModal.habit, newState: "excused", note: reasonText });
+        closeHabitModal();
     };
 
     const handleRatingSelect = (stars) => {
-        if (!ratingModal) return;
-        applyHabitStateChange({ habit: ratingModal.habit, newState: "done", score: stars * 2 });
-        setRatingModal(null);
-        setHoverStars(0);
-    };
-
-    const handleRatingCancel = () => {
-        setRatingModal(null);
-        setHoverStars(0);
+        if (!habitModal) return;
+        applyHabitStateChange({ habit: habitModal.habit, newState: "done", score: stars * 2 });
+        closeHabitModal();
     };
 
     // Qabul qilingan AI chellenj ham bugungi missiya sifatida hisoblanadi
@@ -954,67 +953,101 @@ const Dashboard = () => {
                 )}
             </Wrapper>
 
-            {reasonModal && (
-                <ModalOverlay onClick={handleReasonCancel}>
-                    <ModalBox onClick={(e) => e.stopPropagation()}>
-                        <ModalTitle>⚠️ Sababli bajarilmadi</ModalTitle>
-                        <ModalSubtitle>
-                            <strong>{reasonModal.habit.title}</strong> odati bajarilmaganining
-                            sababini izohlang (ixtiyoriy).
-                        </ModalSubtitle>
-                        <ModalTextarea
-                            autoFocus
-                            placeholder="Masalan: Kasallik tufayli, ish ko'pligi, kutilmagan holat..."
-                            value={reasonText}
-                            onChange={(e) => setReasonText(e.target.value)}
-                        />
-                        <ModalActions>
-                            <ModalBtn type="button" onClick={handleReasonCancel}>
-                                Bekor qilish
-                            </ModalBtn>
-                            <ModalBtn type="button" $primary onClick={handleReasonConfirm}>
-                                Saqlash
-                            </ModalBtn>
-                        </ModalActions>
-                    </ModalBox>
-                </ModalOverlay>
-            )}
+            {habitModal && (
+                <ModalOverlay onClick={closeHabitModal}>
+                    <ModalBox onClick={(e) => e.stopPropagation()} style={{ position: "relative" }}>
+                        {habitModal.step !== "choose" && (
+                            <ModalBack type="button" onClick={handleModalBack} aria-label="Orqaga">
+                                <ArrowLeft size={18} />
+                            </ModalBack>
+                        )}
 
-            {ratingModal && (
-                <ModalOverlay onClick={handleRatingCancel}>
-                    <ModalBox onClick={(e) => e.stopPropagation()}>
-                        <ModalTitle>⭐ Qanday bajardingiz?</ModalTitle>
-                        <ModalSubtitle>
-                            <strong>{ratingModal.habit.title}</strong> odatini qanchalik sifatli
-                            bajarganingizni baholang.
-                        </ModalSubtitle>
-                        <RatingStarsRow onMouseLeave={() => setHoverStars(0)}>
-                            {[1, 2, 3, 4, 5].map((i) => (
-                                <RatingStarBtn
-                                    key={i}
-                                    type="button"
-                                    onMouseEnter={() => setHoverStars(i)}
-                                    onClick={() => handleRatingSelect(i)}
-                                >
-                                    <Star
-                                        size={30}
-                                        color={colors.warning}
-                                        fill={i <= hoverStars ? colors.warning : "none"}
-                                        strokeWidth={1.5}
-                                    />
-                                </RatingStarBtn>
-                            ))}
-                        </RatingStarsRow>
-                        <RatingHint $weak={hoverStars > 0 && hoverStars * 2 < 5}>
-                            {hoverStars > 0
-                                ? `${hoverStars * 2}/10 ball${hoverStars * 2 < 5 ? " — chala bajarilgan deb hisoblanadi" : ""}`
-                                : "Yulduzchani tanlang"}
-                        </RatingHint>
-                        <ModalActions>
-                            <ModalBtn type="button" onClick={handleRatingCancel}>
-                                Bekor qilish
-                            </ModalBtn>
-                        </ModalActions>
+                        {habitModal.step === "choose" && (
+                            <>
+                                <ModalTitle>{habitModal.habit.title}</ModalTitle>
+                                <ModalSubtitle>Bugun bu odat qanday o'tdi?</ModalSubtitle>
+                                <StateChoices>
+                                    {[
+                                        { id: "done", label: "Bajarildi", icon: CheckCircle2, tone: colors.success, soft: colors.successLight },
+                                        { id: "missed", label: "Bajarilmadi", icon: XCircle, tone: colors.danger, soft: colors.dangerLight },
+                                        { id: "excused", label: "Sababli", icon: AlertCircle, tone: colors.warning, soft: colors.warningLight },
+                                    ].map(({ id, label, icon: Icon, tone, soft }) => (
+                                        <StateBtn
+                                            key={id}
+                                            type="button"
+                                            $tone={tone}
+                                            $soft={soft}
+                                            $active={getHabitState(habitModal.habit) === id}
+                                            onClick={() => handleStatePick(id)}
+                                        >
+                                            <Icon size={20} color={tone} strokeWidth={2} />
+                                            {label}
+                                        </StateBtn>
+                                    ))}
+                                </StateChoices>
+                                {getHabitState(habitModal.habit) && (
+                                    <ModalActions>
+                                        <ModalBtn type="button" onClick={() => handleStatePick(null)}>
+                                            Belgini olib tashlash
+                                        </ModalBtn>
+                                    </ModalActions>
+                                )}
+                            </>
+                        )}
+
+                        {habitModal.step === "rating" && (
+                            <div style={{ paddingTop: 36 }}>
+                                <ModalTitle>⭐ Qanday bajardingiz?</ModalTitle>
+                                <ModalSubtitle>
+                                    <strong>{habitModal.habit.title}</strong> odatini qanchalik sifatli
+                                    bajarganingizni baholang.
+                                </ModalSubtitle>
+                                <RatingStarsRow onMouseLeave={() => setHoverStars(0)}>
+                                    {[1, 2, 3, 4, 5].map((i) => (
+                                        <RatingStarBtn
+                                            key={i}
+                                            type="button"
+                                            onMouseEnter={() => setHoverStars(i)}
+                                            onClick={() => handleRatingSelect(i)}
+                                        >
+                                            <Star
+                                                size={30}
+                                                color={colors.warning}
+                                                fill={i <= hoverStars ? colors.warning : "none"}
+                                                strokeWidth={1.5}
+                                            />
+                                        </RatingStarBtn>
+                                    ))}
+                                </RatingStarsRow>
+                                <RatingHint $weak={hoverStars > 0 && hoverStars * 2 < 5}>
+                                    {hoverStars > 0
+                                        ? `${hoverStars * 2}/10 ball${hoverStars * 2 < 5 ? " — chala bajarilgan deb hisoblanadi" : ""}`
+                                        : "Yulduzchani tanlang"}
+                                </RatingHint>
+                            </div>                        )}
+
+                        {habitModal.step === "reason" && (
+                            <div style={{ paddingTop: 36 }}>
+                                <ModalTitle>⚠️ Sababli bajarilmadi</ModalTitle>
+                                <ModalSubtitle>
+                                    <strong>{habitModal.habit.title}</strong> odati bajarilmaganining
+                                    sababini izohlang (ixtiyoriy).
+                                </ModalSubtitle>
+                                <ModalTextarea
+                                    autoFocus
+                                    placeholder="Masalan: Kasallik tufayli, ish ko'pligi, kutilmagan holat..."
+                                    value={reasonText}
+                                    onChange={(e) => setReasonText(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) handleReasonConfirm();
+                                    }}
+                                />
+                                <ModalActions>
+                                    <ModalBtn type="button" $primary onClick={handleReasonConfirm}>
+                                        Saqlash
+                                    </ModalBtn>
+                                </ModalActions>
+                            </div>                        )}
                     </ModalBox>
                 </ModalOverlay>
             )}
