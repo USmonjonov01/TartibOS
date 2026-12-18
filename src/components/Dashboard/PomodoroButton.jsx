@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Button, Flex, Popover, Progress, Segmented, Typography } from "antd";
 import { Timer } from "lucide-react";
 import { tokens } from "../../theme/tokens";
 import { CompactPill, PillIconBox, PillBody, PillValue, PillLabel } from "./style";
 import { api, errorText, sabotChanged } from "../Sabot/ui";
+import { prepareAlert, fireAlert } from "./pomodoroAlert";
 
 // "Navbatdagi ish" kartasidagi tugma: bosilganda taymer oynasi ochiladi
 export default function PomodoroButton() {
@@ -58,6 +59,7 @@ export default function PomodoroButton() {
 
     const start = () =>
         run(async () => {
+            prepareAlert();
             const { data } = await api.post("/pomodoro", { plannedMin: minutes });
             apply(data.session, data.serverTime);
         });
@@ -76,7 +78,30 @@ export default function PomodoroButton() {
 
     const left = Math.max(0, Math.ceil((endAt - now) / 1000));
     const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
-    const ready = session && left === 0;
+    const ready = Boolean(session) && left === 0;
+
+    // Vaqt tugaganini shu sahifa ochiq turganda ko'rgan bo'lsak ovoz va bildirishnoma beramiz
+    // (sahifa tugagandan keyin ochilsa, bot allaqachon xabar bergan bo'ladi)
+    const watched = useRef(null);
+    const alerted = useRef(null);
+    const sessionId = session?.id;
+    const plannedMin = session?.plannedMin;
+    useEffect(() => {
+        if (!sessionId) return;
+        if (!ready) {
+            watched.current = sessionId;
+        } else if (watched.current === sessionId && alerted.current !== sessionId) {
+            alerted.current = sessionId;
+            fireAlert(plannedMin);
+        }
+    }, [ready, sessionId, plannedMin]);
+
+    // Telegramdan boshlangan yoki boshqa qurilmadagi seans ham ko'rinsin
+    useEffect(() => {
+        const onVisible = () => document.visibilityState === "visible" && load();
+        document.addEventListener("visibilitychange", onVisible);
+        return () => document.removeEventListener("visibilitychange", onVisible);
+    }, [load]);
 
     const content = (
         <Flex vertical gap={10} style={{ width: 230 }}>
