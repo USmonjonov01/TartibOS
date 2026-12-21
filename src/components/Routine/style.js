@@ -208,6 +208,7 @@ export const RoutineRow = styled.div`
     gap: 16px;
     transition: background 0.15s;
     opacity: ${(p) => (p.$pending ? 0.55 : 1)};
+    ${(p) => (p.$frozen ? `box-shadow: inset 3px 0 0 ${colors.accent}, ${cardShadow};` : "")}
 
     &:hover {
         background: ${tokens.colors.surfaceHover};
@@ -579,4 +580,73 @@ export const SecondaryButton = styled.button`
     font-weight: 600;
     cursor: pointer;
     font-family: inherit;
+`;
+
+// ── Odatni muzlatish (ta'til rejimi) ──────────────────────────────────────────
+export const FreezeButton = styled.button`
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: none;
+    background: ${colors.accentLight};
+    color: ${colors.accent};
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.12s;
+
+    &:hover {
+        opacity: 0.8;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+`;
+
+export const FreezeBadge = styled.div`
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: ${colors.accentLight};
+    color: ${colors.accent};
+    white-space: nowrap;
+`;
+
+export const FreezeNote = styled.div`
+    font-size: 12px;
+    color: ${colors.textMuted};
+    margin-top: 6px;
+`;
+
+export const CheckRow = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: ${colors.text};
+    cursor: pointer;
+
+    input {
+        width: 16px;
+        height: 16px;
+        accent-color: ${colors.primary};
+        cursor: pointer;
+    }
+`;
+
+export const HintText = styled.div`
+    font-size: 11px;
+    color: ${colors.textSubtle};
+    margin-top: 6px;
 `;

@@ -6,6 +6,7 @@ import Loader from "../Loader";
 import { WeekLine, SabotLine } from "./Charts";
 import useSabot from "../Sabot/useSabot";
 import { useRoutine } from "../../context/routine";
+import { useFreezes } from "../../context/freezes";
 import { useWeeks } from "../../context/weaks";
 import { missionApi } from "../../axios";
 import { filterByOwner } from "../../utils/ownership";
@@ -277,6 +278,7 @@ const AscentChart = ({ trend }) => {
 const Statistics = () => {
     const { user } = useUser();
     const { routines, loading: routineLoading, error: routineError, fetchRoutines } = useRoutine();
+    const { freezes } = useFreezes(); // muzlagan kunlar statistikadan chiqariladi
     const sabot = useSabot();
     const sabotChart = useMemo(
         () => (sabot?.history || []).map((d) => ({ label: d.date.slice(5), plus: d.plus, minus: d.minus })),
@@ -338,16 +340,16 @@ const Statistics = () => {
     const weekLineData = useMemo(
         () =>
             DAY_ORDER.map((dayKey, i) => {
-                const value = (week) => (week?.statuses?.[dayKey] !== undefined ? getDayPct(routines, week, dayKey) || 0 : null);
+                const value = (week) => (week?.statuses?.[dayKey] !== undefined ? getDayPct(routines, week, dayKey, freezes) || 0 : null);
                 return { label: DAY_LABELS_UZ[i], current: value(currentWeek), previous: value(previousWeek) };
             }),
-        [routines, currentWeek, previousWeek]
+        [routines, currentWeek, previousWeek, freezes]
     );
 
     const totalHabitsCount = useMemo(() => dedupeRoutines(routines).length, [routines]);
 
-    const currentPct = useMemo(() => getWeekAvgPct(currentWeek, routines), [currentWeek, routines]);
-    const previousPct = useMemo(() => getWeekAvgPct(previousWeek, routines), [previousWeek, routines]);
+    const currentPct = useMemo(() => getWeekAvgPct(currentWeek, routines, freezes), [currentWeek, routines, freezes]);
+    const previousPct = useMemo(() => getWeekAvgPct(previousWeek, routines, freezes), [previousWeek, routines, freezes]);
     const overallDelta = currentPct !== null && previousPct !== null ? currentPct - previousPct : null;
 
     const trackedCurrent = getTrackedDaysCount(currentWeek);
@@ -366,7 +368,7 @@ const Statistics = () => {
             : null;
     const missionTotalAllTime = useMemo(() => getMissionStatsTotal(missions), [missions]);
 
-    const habitRates = useMemo(() => getHabitRates(routines, weeks), [routines, weeks]);
+    const habitRates = useMemo(() => getHabitRates(routines, weeks, freezes), [routines, weeks, freezes]);
     const trackedHabitRates = useMemo(() => habitRates.filter((h) => h.scheduled > 0), [habitRates]);
     const weakestHabit = useMemo(
         () => (trackedHabitRates.length ? trackedHabitRates[trackedHabitRates.length - 1] : null),
@@ -374,7 +376,7 @@ const Statistics = () => {
     );
     const strongestHabit = useMemo(() => trackedHabitRates[0] || null, [trackedHabitRates]);
 
-    const weeklyTrend = useMemo(() => getWeeklyTrend(weeks, routines, 8), [weeks, routines]);
+    const weeklyTrend = useMemo(() => getWeeklyTrend(weeks, routines, 8, freezes), [weeks, routines, freezes]);
     const priorityBreakdown = useMemo(() => getMissionPriorityBreakdown(missions), [missions]);
 
     // --- Routine vaqt taqsimoti: bugun faol odatlar 24 soatning qancha

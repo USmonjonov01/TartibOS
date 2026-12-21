@@ -1,4 +1,5 @@
-import { getDayKey } from "./date";
+import { getDayKey, getDateStr } from "./date";
+import { frozenKeysOn } from "./freeze";
 
 // Odatning barqaror identifikatori — nomiga asoslangan (id emas). id noturg'un,
 // chunki dublikat yozuvlar orasidan "g'olib" tanlash createdAt'ga bog'liq va
@@ -36,11 +37,15 @@ export const dedupeRoutines = (routines) => {
 // boshlanish vaqti bo'yicha saralangan. getTodayHabits shu funksiyaning
 // "bugun"ga qotirilgan holati — Haftalik tarix sahifasida esa istalgan kun
 // uchun kerak bo'ladi (orqaga qaytib to'ldirish imkoniyati uchun).
-export const getHabitsForDay = (routines, dayKey) =>
+//
+// frozenKeys (ixtiyoriy Set) — shu kuni muzlagan (ta'til rejimidagi) odatlar kalitlari;
+// ular ro'yxatga kirmaydi. Kalitni frozenKeysOn(freezes, "YYYY-MM-DD") bilan oling.
+export const getHabitsForDay = (routines, dayKey, frozenKeys) =>
     dedupeRoutines(routines)
         .filter((item) => !item.days || item.days.length === 0 || item.days.includes(dayKey))
+        .filter((item) => !frozenKeys || !frozenKeys.has(habitKey(item)))
         .sort((a, b) => (a.start || "").localeCompare(b.start || ""));
 
 // Bugungi kunga tegishli, faol odatlar ro'yxati, boshlanish vaqti bo'yicha saralangan
-export const getTodayHabits = (routines, date = new Date()) =>
-    getHabitsForDay(routines, getDayKey(date));
+export const getTodayHabits = (routines, date = new Date(), freezes) =>
+    getHabitsForDay(routines, getDayKey(date), freezes ? frozenKeysOn(freezes, getDateStr(date)) : undefined);

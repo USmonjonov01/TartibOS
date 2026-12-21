@@ -1,11 +1,13 @@
 import { getISOWeekId } from "./date";
 import { dedupeRoutines, habitKey } from "./routine";
+import { frozenKeysForWeekDay } from "./freeze";
 
 // Berilgan hafta yozuvi (weeks.executions/statuses) bo'yicha o'rtacha ijro foizini
 // hisoblaydi. FAQAT haqiqatda kuzatilgan (statuses mavjud bo'lgan) kunlar hisobga
 // olinadi — hali belgilanmagan kunlar 0% deb hisoblanmaydi, aks holda foiz
 // sun'iy pasayib ketardi. Kuzatilgan kun bo'lmasa — null (ma'lumot yo'q).
-export const getWeekAvgPct = (week, routines) => {
+// freezes (ixtiyoriy) — muzlagan odatlar o'sha kunning maxrajiga kirmaydi (sana bo'yicha tekshiriladi).
+export const getWeekAvgPct = (week, routines, freezes) => {
     if (!week) return null;
     const trackedDays = Object.keys(week.statuses || {});
     if (trackedDays.length === 0) return null;
@@ -15,8 +17,9 @@ export const getWeekAvgPct = (week, routines) => {
     let countedDays = 0;
 
     trackedDays.forEach((dayKey) => {
+        const frozen = frozenKeysForWeekDay(freezes, week.weekId, dayKey);
         const scheduledCount = habits.filter(
-            (h) => !h.days || h.days.length === 0 || h.days.includes(dayKey)
+            (h) => (!h.days || h.days.length === 0 || h.days.includes(dayKey)) && !frozen.has(habitKey(h))
         ).length;
         if (scheduledCount === 0) return;
         const executions = week.executions?.[dayKey] || 0;
@@ -38,7 +41,7 @@ export const getFullyDoneDaysCount = (week) =>
 // nechtasida odat completions ro'yxatida bo'lgani ("completed"). Hech qachon
 // kuzatilmagan odat uchun rate === null qaytariladi (0% emas — bu muhim farq,
 // aks holda yangi qo'shilgan odat "eng yomon" bo'lib ko'rinardi).
-export const getHabitRates = (routines, weeks) => {
+export const getHabitRates = (routines, weeks, freezes) => {
     const habits = dedupeRoutines(routines);
 
     const rates = habits.map((habit) => {
@@ -56,6 +59,8 @@ export const getHabitRates = (routines, weeks) => {
 
             Object.keys(statuses).forEach((dayKey) => {
                 if (days && days.length > 0 && !days.includes(dayKey)) return;
+                // Muzlagan kun (ta'til) bu odat uchun hisobga olinmaydi
+                if (frozenKeysForWeekDay(freezes, week.weekId, dayKey).has(key)) return;
                 scheduled += 1;
                 if ((completions[dayKey] || []).includes(key)) {
                     completed += 1;
@@ -126,10 +131,10 @@ export const getMissionPriorityBreakdown = (missions) => {
 
 // So'nggi N ta hafta yozuvi (weekId bo'yicha xronologik tartiblangan) uchun
 // o'rtacha ijro trendini qaytaradi — faqat haqiqiy kuzatilgan haftalar
-export const getWeeklyTrend = (weeks, routines, limit = 8) => {
+export const getWeeklyTrend = (weeks, routines, limit = 8, freezes) => {
     return [...weeks]
         .sort((a, b) => (a.weekId || "").localeCompare(b.weekId || ""))
-        .map((week) => ({ weekId: week.weekId, pct: getWeekAvgPct(week, routines) }))
+        .map((week) => ({ weekId: week.weekId, pct: getWeekAvgPct(week, routines, freezes) }))
         .filter((w) => w.pct !== null)
         .slice(-limit);
 };
@@ -137,10 +142,11 @@ export const getWeeklyTrend = (weeks, routines, limit = 8) => {
 // Bitta kun uchun to'g'ri ("shu kunga rejalashtirilgan odatlar soniga
 // nisbatan") ijro foizi. Dashboard/Statistics'dagi kunlik ustunlar
 // (haftalik bar chart) uchun ishlatiladi.
-export const getDayPct = (routines, week, dayKey) => {
+export const getDayPct = (routines, week, dayKey, freezes) => {
     const habits = dedupeRoutines(routines);
+    const frozen = frozenKeysForWeekDay(freezes, week?.weekId, dayKey);
     const scheduledCount = habits.filter(
-        (h) => !h.days || h.days.length === 0 || h.days.includes(dayKey)
+        (h) => (!h.days || h.days.length === 0 || h.days.includes(dayKey)) && !frozen.has(habitKey(h))
     ).length;
     if (scheduledCount === 0) return null;
     const hasData = week && Object.prototype.hasOwnProperty.call(week.statuses || {}, dayKey);

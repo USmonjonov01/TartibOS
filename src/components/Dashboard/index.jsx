@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useUser } from "../../context/users";
 import { useRoutine } from "../../context/routine";
+import { useFreezes } from "../../context/freezes";
 import { useWeeks } from "../../context/weaks";
 import { useNotifications } from "../../context/notifications";
 import Loader from "../Loader";
@@ -140,6 +141,8 @@ const Dashboard = () => {
     const { user, resendVerification } = useUser();
     const { routines, loading: routineLoading, error: routineError, fetchRoutines } = useRoutine();
     const { weeks, loading: weeksLoading, error: weeksError, fetchWeeks, saveDayCompletion } = useWeeks();
+    // Muzlagan (ta'til rejimidagi) odatlar bugungi ro'yxatga va hisob-kitoblarga kirmaydi
+    const { freezes } = useFreezes();
     const { notifyMissionCompleted } = useNotifications();
 
     // Email tasdiqlash bannerini X bilan yopish mumkin (shu sessiya uchun) —
@@ -208,7 +211,7 @@ const Dashboard = () => {
     const todayDateStr = getDateStr(now);
     const todayKey = useMemo(() => getDayKey(now), [now]);
 
-    const todayHabits = useMemo(() => getTodayHabits(routines, now), [routines, now]);
+    const todayHabits = useMemo(() => getTodayHabits(routines, now, freezes), [routines, now, freezes]);
     // (totalHabitsCount olib tashlandi — endi haftalik % kunlik getDayPct orqali,
     // shu kunga rejalashtirilgan odatlar soniga qarab hisoblanadi)
 
@@ -227,8 +230,8 @@ const Dashboard = () => {
         () => weeks.find((w) => w.weekId === previousWeekId),
         [weeks, previousWeekId]
     );
-    const currentWeekPct = useMemo(() => getWeekAvgPct(currentWeek, routines), [currentWeek, routines]);
-    const previousWeekPct = useMemo(() => getWeekAvgPct(previousWeek, routines), [previousWeek, routines]);
+    const currentWeekPct = useMemo(() => getWeekAvgPct(currentWeek, routines, freezes), [currentWeek, routines, freezes]);
+    const previousWeekPct = useMemo(() => getWeekAvgPct(previousWeek, routines, freezes), [previousWeek, routines, freezes]);
 
     // "Eng past natijali kun" widget'i uchun — barcha yuklangan haftalar bo'yicha
     // har bir hafta kuni (Du..Ya) uchun o'rtacha % hisoblanadi, eng pasti tanlanadi.
@@ -238,7 +241,7 @@ const Dashboard = () => {
         const counts = {};
         DAY_ORDER.forEach((dayKey) => {
             weeks.forEach((week) => {
-                const pct = getDayPct(routines, week, dayKey);
+                const pct = getDayPct(routines, week, dayKey, freezes);
                 if (pct === null) return;
                 sums[dayKey] = (sums[dayKey] || 0) + pct;
                 counts[dayKey] = (counts[dayKey] || 0) + 1;
@@ -256,7 +259,7 @@ const Dashboard = () => {
         });
         if (!worstKey) return null;
         return { label: DAY_LABELS_UZ[DAY_ORDER.indexOf(worstKey)], pct: worstAvg };
-    }, [weeks, routines]);
+    }, [weeks, routines, freezes]);
 
     // Ketma-ket bosishlarda ikki marta yangi hafta yozuvi yaratilib qolmasligi
     // uchun so'rovlarni navbatga qo'yamiz va har doim eng so'nggi week holatidan foydalanamiz.
@@ -555,7 +558,7 @@ const Dashboard = () => {
         return DAY_ORDER.map((dayKey, i) => {
             const executions = currentWeek?.executions?.[dayKey];
             const hasData = executions !== undefined;
-            const pct = getDayPct(routines, currentWeek, dayKey);
+            const pct = getDayPct(routines, currentWeek, dayKey, freezes);
             return {
                 dayKey,
                 label: DAY_LABELS_UZ[i],
@@ -563,7 +566,7 @@ const Dashboard = () => {
                 hasData,
             };
         });
-    }, [currentWeek, routines]);
+    }, [currentWeek, routines, freezes]);
 
     const trackedDays = weeklyBars.filter((b) => b.hasData);
     const weeklyAvg = trackedDays.length > 0
