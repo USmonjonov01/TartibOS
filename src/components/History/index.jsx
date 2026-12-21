@@ -14,6 +14,8 @@ import {
     getMondayOfISOWeek,
 } from "../../utils/date";
 import { getWeekAvgPct } from "../../utils/stats";
+import { useFreezes } from "../../context/freezes";
+import { frozenKeysForWeekDay } from "../../utils/freeze";
 import {
     Wrapper,
     Inner,
@@ -112,6 +114,8 @@ const History = () => {
     const { user } = useUser();
     const { routines, fetchRoutines } = useRoutine();
     const { weeks, loading, error, fetchWeeks, saveDayCompletion } = useWeeks();
+    // Muzlagan (ta'til) kunlar jadvalda ❄️ bilan ko'rinadi va hisobga kirmaydi
+    const { freezes } = useFreezes();
 
     useEffect(() => {
         if (!user) return;
@@ -124,7 +128,6 @@ const History = () => {
     const todayDateStr = useMemo(() => getDateStr(now), [now]);
     const currentWeekId = useMemo(() => getISOWeekId(now), [now]);
 
-    const totalHabitsCount = useMemo(() => dedupeRoutines(routines).length, [routines]);
     const allHabits = useMemo(() => dedupeRoutines(routines), [routines]);
 
     const sortedWeeks = useMemo(
@@ -209,8 +212,9 @@ const History = () => {
             const cellId = `${dayKey}:${key}`;
             if (pendingCell) return;
 
+            const frozenToday = frozenKeysForWeekDay(freezes, selectedWeekId, dayKey);
             const dayHabits = allHabits.filter(
-                (h) => !h.days || h.days.length === 0 || h.days.includes(dayKey)
+                (h) => (!h.days || h.days.length === 0 || h.days.includes(dayKey)) && !frozenToday.has(habitKey(h))
             );
             const existing = new Set(selectedWeek?.completions?.[dayKey] || []);
 
@@ -251,7 +255,7 @@ const History = () => {
                 setPendingCell(null);
             }
         },
-        [allHabits, pendingCell, selectedWeek, selectedWeekId, saveDayCompletion]
+        [allHabits, freezes, pendingCell, selectedWeek, selectedWeekId, saveDayCompletion]
     );
 
     const handleCellClick = useCallback(
@@ -322,7 +326,7 @@ const History = () => {
                         ) : (
                             <WeekList>
                                 {sortedWeeks.map((week) => {
-                                    const pct = getWeekAvgPct(week, routines);
+                                    const pct = getWeekAvgPct(week, routines, freezes);
                                     const trackedDays = Object.keys(week.statuses || {}).length;
                                     const isCurrent = week.weekId === currentWeekId;
                                     return (
@@ -425,6 +429,13 @@ const History = () => {
                                                                 <Td key={dayKey}><DashCell>–</DashCell></Td>
                                                             );
                                                         }
+                                                        if (frozenKeysForWeekDay(freezes, selectedWeekId, dayKey).has(habitKey(habit))) {
+                                                            return (
+                                                                <Td key={dayKey}>
+                                                                    <DashCell title="Muzlagan (ta'til rejimi): hisobga olinmaydi">❄️</DashCell>
+                                                                </Td>
+                                                            );
+                                                        }
                                                         if (isFutureDay(dayKey)) {
                                                             return (
                                                                 <Td key={dayKey}><FutureCell>KUTILM.</FutureCell></Td>
@@ -478,9 +489,12 @@ const History = () => {
                                 {DAY_ORDER.map((dayKey) => {
                                     const hasData = selectedWeek?.statuses?.[dayKey] !== undefined;
                                     const executions = selectedWeek?.executions?.[dayKey] || 0;
+                                    // Shu kuni muzlagan odatlar maxrajdan chiqariladi
+                                    const frozenToday = frozenKeysForWeekDay(freezes, selectedWeekId, dayKey);
+                                    const dayTotal = allHabits.filter((h) => !frozenToday.has(habitKey(h))).length;
                                     const pct =
-                                        hasData && totalHabitsCount > 0
-                                            ? Math.min(100, Math.round((executions / totalHabitsCount) * 100))
+                                        hasData && dayTotal > 0
+                                            ? Math.min(100, Math.round((executions / dayTotal) * 100))
                                             : null;
                                     return (
                                         <SummaryCell key={dayKey}>

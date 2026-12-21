@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Edit2, Trash2, X, Clock, History } from "lucide-react";
+import { Plus, Edit2, Trash2, X, Clock, History, Snowflake, RotateCcw } from "lucide-react";
 import { useRoutine } from "../../context/routine";
+import { useFreezes } from "../../context/freezes";
 import Loader from "../Loader";
-import { dedupeRoutines } from "../../utils/routine";
-import { DAY_ORDER, DAY_LABELS_UZ } from "../../utils/date";
+import { dedupeRoutines, habitKey } from "../../utils/routine";
+import { DAY_ORDER, DAY_LABELS_UZ, getDateStr } from "../../utils/date";
+import {
+    MAX_NOTIFY_DAYS,
+    daysUntilEnd,
+    formatFreezeDate,
+    formatFreezeRange,
+    getCurrentFreezeFor,
+    getFreezeStatus,
+} from "../../utils/freeze";
 import {
     Wrapper,
     HeaderRow,
@@ -55,6 +64,11 @@ import {
     SecondaryButton,
     colors,
     MainList,
+    FreezeButton,
+    FreezeBadge,
+    FreezeNote,
+    CheckRow,
+    HintText,
 } from "./style";
 
 // Kategoriyalar va ularga mos emoji — Figma dizayni bilan bir xil (design reference)
@@ -77,6 +91,9 @@ const PRIORITY_COLORS = {
     past: { color: colors.success, bg: colors.successLight },
 };
 
+// "Muzlagan" filtri uchun maxsus qiymat (kategoriya nomi bilan to'qnashmasligi uchun)
+const FROZEN_FILTER = "__frozen__";
+
 const emptyForm = () => ({
     title: "",
     category: CATEGORIES[0],
@@ -98,6 +115,7 @@ const getDuration = (start, end) => {
 const Routine = () => {
     const { routines, loading, error, fetchRoutines, createRoutine, updateRoutine, removeRoutine } =
         useRoutine();
+    const { freezes, createFreeze, updateFreeze, endFreeze } = useFreezes();
 
     const [actionError, setActionError] = useState(null);
     const [filter, setFilter] = useState("Hammasi");
@@ -108,6 +126,13 @@ const Routine = () => {
     const [formError, setFormError] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [removingId, setRemovingId] = useState(null);
+
+    // Muzlatish modali: { routine, freeze } — freeze bor bo'lsa mavjud muzlatishni o'zgartirish
+    const [freezeModal, setFreezeModal] = useState(null);
+    const [freezeForm, setFreezeForm] = useState(null);
+    const [freezeError, setFreezeError] = useState(null);
+    const [freezeBusy, setFreezeBusy] = useState(false);
+    const todayStr = useMemo(() => getDateStr(), []);
 
     useEffect(() => {
         fetchRoutines();
@@ -121,15 +146,40 @@ const Routine = () => {
         [activeRoutines]
     );
 
-    const categories = useMemo(
-        () => ["Hammasi", ...Array.from(new Set(activeRoutines.map((r) => r.category).filter(Boolean)))],
-        [activeRoutines]
+    // Har bir odat uchun hozir faol yoki kelajakda boshlanadigan muzlatish (habitKey bo'yicha)
+    const freezeByKey = useMemo(() => {
+        const map = new Map();
+        activeRoutines.forEach((r) => {
+            const freeze = getCurrentFreezeFor(freezes, habitKey(r), todayStr);
+            if (freeze) map.set(habitKey(r), freeze);
+        });
+        return map;
+    }, [activeRoutines, freezes, todayStr]);
+
+    const isFrozenNow = useCallback(
+        (routine) => {
+            const freeze = freezeByKey.get(habitKey(routine));
+            return !!freeze && getFreezeStatus(freeze, todayStr) === "active";
+        },
+        [freezeByKey, todayStr]
     );
 
-    const filtered = useMemo(
-        () => (filter === "Hammasi" ? sortedRoutines : sortedRoutines.filter((r) => r.category === filter)),
-        [sortedRoutines, filter]
+    // Muzlagan odatlar asosiy ro'yxatdan chiqadi (alohida "Muzlagan" filtrida ko'rinadi)
+    const liveRoutines = useMemo(() => sortedRoutines.filter((r) => !isFrozenNow(r)), [sortedRoutines, isFrozenNow]);
+    const frozenRoutines = useMemo(() => sortedRoutines.filter((r) => isFrozenNow(r)), [sortedRoutines, isFrozenNow]);
+
+    const categories = useMemo(
+        () => ["Hammasi", ...Array.from(new Set(liveRoutines.map((r) => r.category).filter(Boolean)))],
+        [liveRoutines]
     );
+
+    // Muzlagan odat qolmasa, "Muzlagan" filtri yo'qoladi — ro'yxat bo'sh qolmasligi uchun "Hammasi"ga qaytamiz
+    const activeFilter = filter === FROZEN_FILTER && frozenRoutines.length === 0 ? "Hammasi" : filter;
+
+    const filtered = useMemo(() => {
+        if (activeFilter === FROZEN_FILTER) return frozenRoutines;
+        return activeFilter === "Hammasi" ? liveRoutines : liveRoutines.filter((r) => r.category === activeFilter);
+    }, [liveRoutines, frozenRoutines, activeFilter]);
 
     const openAdd = () => {
         setForm(emptyForm());
@@ -218,6 +268,77 @@ const Routine = () => {
         [removeRoutine]
     );
 
+    const openFreeze = (routine) => {
+        const freeze = freezeByKey.get(habitKey(routine)) || null;
+        setFreezeForm(
+            freeze
+                ? {
+                      reason: freeze.reason || "",
+                      startDate: freeze.startDate,
+                      endDate: freeze.endDate || "",
+                      indefinite: freeze.endDate == null,
+                      notifyDaysBefore: freeze.notifyDaysBefore,
+                  }
+                : { reason: "", startDate: todayStr, endDate: "", indefinite: false, notifyDaysBefore: 3 }
+        );
+        setFreezeModal({ routine, freeze });
+        setFreezeError(null);
+    };
+
+    const closeFreezeModal = () => {
+        if (freezeBusy) return;
+        setFreezeModal(null);
+    };
+
+    const submitFreeze = async (e) => {
+        e.preventDefault();
+        const { routine, freeze } = freezeModal;
+        const f = freezeForm;
+
+        if (!f.startDate) return setFreezeError("Boshlanish sanasini kiriting");
+        if (!freeze && f.startDate < todayStr) return setFreezeError("Boshlanish sanasi bugundan oldin bo'lishi mumkin emas");
+        if (!f.indefinite) {
+            if (!f.endDate) return setFreezeError("Tugash sanasini kiriting yoki «Muddatsiz» ni belgilang");
+            if (f.endDate < f.startDate) return setFreezeError("Tugash sanasi boshlanishdan oldin bo'lishi mumkin emas");
+            if (f.endDate < todayStr) return setFreezeError("Tugash sanasi bugundan oldin bo'lishi mumkin emas");
+        }
+
+        const endDate = f.indefinite ? null : f.endDate;
+        const reason = f.reason.trim() || null;
+        const notifyDaysBefore = Math.min(MAX_NOTIFY_DAYS, Math.max(1, Number(f.notifyDaysBefore) || 3));
+
+        setFreezeBusy(true);
+        setFreezeError(null);
+        try {
+            if (freeze) {
+                await updateFreeze(freeze.id, { endDate, reason, notifyDaysBefore });
+            } else {
+                await createFreeze({ routineId: routine.id, reason, startDate: f.startDate, endDate, notifyDaysBefore });
+            }
+            setFreezeModal(null);
+        } catch (err) {
+            setFreezeError(err.response?.data?.message || err.message || "Muzlatishni saqlashda xatolik");
+        } finally {
+            setFreezeBusy(false);
+        }
+    };
+
+    // Odatni darhol qaytarish: o'tgan kunlar o'zgarmaydi. Hali boshlanmagan muzlatish bekor qilinadi.
+    const handleEndFreeze = async (freeze, closeAfter = false) => {
+        setActionError(null);
+        setFreezeBusy(true);
+        try {
+            await endFreeze(freeze.id);
+            if (closeAfter) setFreezeModal(null);
+        } catch (err) {
+            const message = err.response?.data?.message || err.message || "Muzlatishni tugatishda xatolik";
+            if (closeAfter) setFreezeError(message);
+            else setActionError(message);
+        } finally {
+            setFreezeBusy(false);
+        }
+    };
+
     const anyError = error || actionError;
 
     return (
@@ -242,28 +363,33 @@ const Routine = () => {
                 <>
                     <FilterRow>
                         {categories.map((cat) => (
-                            <FilterChip key={cat} $active={filter === cat} onClick={() => setFilter(cat)}>
+                            <FilterChip key={cat} $active={activeFilter === cat} onClick={() => setFilter(cat)}>
                                 {cat !== "Hammasi" && CATEGORY_ICONS[cat] ? `${CATEGORY_ICONS[cat]} ` : ""}
                                 {cat}
                             </FilterChip>
                         ))}
+                        {frozenRoutines.length > 0 && (
+                            <FilterChip $active={activeFilter === FROZEN_FILTER} onClick={() => setFilter(FROZEN_FILTER)}>
+                                ❄️ Muzlagan ({frozenRoutines.length})
+                            </FilterChip>
+                        )}
                     </FilterRow>
 
                     <SummaryGrid>
                         <SummaryCard>
                             <SummaryLabel>Jami odatlar</SummaryLabel>
-                            <SummaryValue>{activeRoutines.length}</SummaryValue>
+                            <SummaryValue>{liveRoutines.length}</SummaryValue>
                         </SummaryCard>
                         <SummaryCard>
                             <SummaryLabel>Har kuni</SummaryLabel>
                             <SummaryValue>
-                                {activeRoutines.filter((r) => (r.days || []).length === 7).length}
+                                {liveRoutines.filter((r) => (r.days || []).length === 7).length}
                             </SummaryValue>
                         </SummaryCard>
                         <SummaryCard>
                             <SummaryLabel>Hafta kunlari</SummaryLabel>
                             <SummaryValue>
-                                {activeRoutines.filter((r) => (r.days || []).length < 7).length}
+                                {liveRoutines.filter((r) => (r.days || []).length < 7).length}
                             </SummaryValue>
                         </SummaryCard>
                     </SummaryGrid>
@@ -283,8 +409,11 @@ const Routine = () => {
                                 {filtered.map((routine) => {
                                     const priorityStyle = PRIORITY_COLORS[routine.priority] || PRIORITY_COLORS.ortacha;
                                     const duration = getDuration(routine.start, routine.end);
+                                    const freeze = freezeByKey.get(habitKey(routine)) || null;
+                                    const frozenNow = !!freeze && getFreezeStatus(freeze, todayStr) === "active";
+                                    const daysLeft = freeze ? daysUntilEnd(freeze, todayStr) : null;
                                     return (
-                                        <RoutineRow key={routine.id} $pending={removingId === routine.id}>
+                                        <RoutineRow key={routine.id} $pending={removingId === routine.id} $frozen={frozenNow}>
                                             <RoutineIcon>
                                                 {routine.icon || CATEGORY_ICONS[routine.category] || "✦"}
                                             </RoutineIcon>
@@ -295,6 +424,17 @@ const Routine = () => {
                                                         <PriorityBadge $color={priorityStyle.color} $bg={priorityStyle.bg}>
                                                             {PRIORITY_LABELS[routine.priority] || routine.priority}
                                                         </PriorityBadge>
+                                                    )}
+                                                    {freeze && (
+                                                        <FreezeBadge>
+                                                            <Snowflake size={11} />
+                                                            {frozenNow
+                                                                ? `Muzlagan · ${formatFreezeRange(freeze, todayStr)}`
+                                                                : `${formatFreezeDate(freeze.startDate, todayStr)} dan muzlaydi`}
+                                                            {frozenNow && daysLeft !== null && daysLeft <= MAX_NOTIFY_DAYS
+                                                                ? ` · ${daysLeft === 0 ? "bugun oxirgi kun" : `${daysLeft} kun qoldi`}`
+                                                                : ""}
+                                                        </FreezeBadge>
                                                     )}
                                                 </RoutineTitleRow>
                                                 <RoutineMetaRow>
@@ -319,8 +459,28 @@ const Routine = () => {
                                                         </VersionTag>
                                                     )}
                                                 </RoutineMetaRow>
+                                                {frozenNow && freeze.reason && <FreezeNote>Sabab: {freeze.reason}</FreezeNote>}
                                             </RoutineBody>
                                             <RoutineActions>
+                                                {frozenNow && (
+                                                    <FreezeButton
+                                                        type="button"
+                                                        onClick={() => handleEndFreeze(freeze)}
+                                                        disabled={freezeBusy || removingId === routine.id}
+                                                        title="Odatni hoziroq qaytarish"
+                                                    >
+                                                        <RotateCcw size={14} />
+                                                        Qaytarish
+                                                    </FreezeButton>
+                                                )}
+                                                <FreezeButton
+                                                    type="button"
+                                                    onClick={() => openFreeze(routine)}
+                                                    disabled={removingId === routine.id}
+                                                >
+                                                    <Snowflake size={14} />
+                                                    {freeze ? "Muddat" : "Muzlatish"}
+                                                </FreezeButton>
                                                 <IconButton onClick={() => openEdit(routine)} disabled={removingId === routine.id}>
                                                     <Edit2 size={15} />
                                                 </IconButton>
@@ -457,6 +617,111 @@ const Routine = () => {
                                 </SecondaryButton>
                                 <PrimaryButton type="submit" $flex $disabled={submitting} disabled={submitting}>
                                     {submitting ? "Saqlanmoqda..." : editingRoutine ? "Saqlash" : "Qo'shish"}
+                                </PrimaryButton>
+                            </ModalActions>
+                        </ModalPad>
+                    </ModalBox>
+                </ModalOverlay>
+            )}
+
+            {freezeModal && freezeForm && (
+                <ModalOverlay onClick={closeFreezeModal}>
+                    <ModalBox onClick={(e) => e.stopPropagation()}>
+                        <ModalHeader>
+                            <ModalTitle>{freezeModal.freeze ? "Muzlatishni o'zgartirish" : "Odatni muzlatish"}</ModalTitle>
+                            <CloseButton onClick={closeFreezeModal}>
+                                <X size={20} color={colors.textMuted} />
+                            </CloseButton>
+                        </ModalHeader>
+
+                        <ModalPad as="form" onSubmit={submitFreeze}>
+                            <Field>
+                                <FieldLabel>
+                                    {freezeModal.routine.icon || "✦"} {freezeModal.routine.title}
+                                </FieldLabel>
+                                <HintText>
+                                    Muzlagan davrda odat statistika, sabot va eslatmalarga ta'sir qilmaydi, tarix o'zgarmaydi.
+                                    Muddat tugagach odat o'zi qaytadi.
+                                </HintText>
+                            </Field>
+
+                            <Field>
+                                <FieldLabel>Muzlatish sababi</FieldLabel>
+                                <Input
+                                    placeholder="Masalan: Qishki ta'til, safar, kasallik"
+                                    maxLength={300}
+                                    value={freezeForm.reason}
+                                    onChange={(e) => setFreezeForm((f) => ({ ...f, reason: e.target.value }))}
+                                    autoFocus
+                                />
+                            </Field>
+
+                            <FieldGrid>
+                                <Field>
+                                    <FieldLabel>Boshlanish sanasi</FieldLabel>
+                                    <Input
+                                        type="date"
+                                        min={todayStr}
+                                        value={freezeForm.startDate}
+                                        disabled={!!freezeModal.freeze}
+                                        onChange={(e) => setFreezeForm((f) => ({ ...f, startDate: e.target.value }))}
+                                    />
+                                </Field>
+                                <Field>
+                                    <FieldLabel>Tugash sanasi</FieldLabel>
+                                    <Input
+                                        type="date"
+                                        min={freezeForm.startDate > todayStr ? freezeForm.startDate : todayStr}
+                                        value={freezeForm.indefinite ? "" : freezeForm.endDate}
+                                        disabled={freezeForm.indefinite}
+                                        onChange={(e) => setFreezeForm((f) => ({ ...f, endDate: e.target.value }))}
+                                    />
+                                </Field>
+                            </FieldGrid>
+
+                            <CheckRow>
+                                <input
+                                    type="checkbox"
+                                    checked={freezeForm.indefinite}
+                                    onChange={(e) => setFreezeForm((f) => ({ ...f, indefinite: e.target.checked }))}
+                                />
+                                Muddatsiz (o'zim qaytarmagunimcha muzlab tursin)
+                            </CheckRow>
+
+                            {!freezeForm.indefinite && (
+                                <Field>
+                                    <FieldLabel>Tugashidan necha kun oldin xabar berilsin</FieldLabel>
+                                    <Select
+                                        value={freezeForm.notifyDaysBefore}
+                                        onChange={(e) => setFreezeForm((f) => ({ ...f, notifyDaysBefore: Number(e.target.value) }))}
+                                    >
+                                        {Array.from({ length: MAX_NOTIFY_DAYS }, (_, i) => i + 1).map((n) => (
+                                            <option key={n} value={n}>
+                                                {n} kun oldin
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    <HintText>Eng ko'pi bilan {MAX_NOTIFY_DAYS} kun oldin xabar beriladi.</HintText>
+                                </Field>
+                            )}
+
+                            {freezeError && <FieldError>{freezeError}</FieldError>}
+
+                            <ModalActions>
+                                <SecondaryButton type="button" onClick={closeFreezeModal}>
+                                    Bekor qilish
+                                </SecondaryButton>
+                                {freezeModal.freeze && (
+                                    <SecondaryButton
+                                        type="button"
+                                        disabled={freezeBusy}
+                                        onClick={() => handleEndFreeze(freezeModal.freeze, true)}
+                                    >
+                                        {getFreezeStatus(freezeModal.freeze, todayStr) === "active" ? "Qaytarish" : "Bekor qilish"}
+                                    </SecondaryButton>
+                                )}
+                                <PrimaryButton type="submit" $flex $disabled={freezeBusy} disabled={freezeBusy}>
+                                    {freezeBusy ? "Saqlanmoqda..." : freezeModal.freeze ? "Saqlash" : "Muzlatish"}
                                 </PrimaryButton>
                             </ModalActions>
                         </ModalPad>

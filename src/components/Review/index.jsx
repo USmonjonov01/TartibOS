@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, RotateCcw, NotebookPen, CalendarDays, CalendarRange, Trash2, Sparkles } from "lucide-react";
 import { useUser } from "../../context/users";
 import { useRoutine } from "../../context/routine";
+import { useFreezes } from "../../context/freezes";
 import { useWeeks } from "../../context/weaks";
 import { dailyReviewApi, missionApi } from "../../axios";
 import { dedupeRoutines } from "../../utils/routine";
@@ -112,6 +113,7 @@ const ReviewField = ({ label, placeholder, value, onChange, rows }) => (
 const Review = () => {
     const { user } = useUser();
     const { routines, fetchRoutines } = useRoutine();
+    const { freezes } = useFreezes();
     const { weeks, fetchWeeks, generateWeeklyConclusion } = useWeeks();
 
     const [missions, setMissions] = useState([]);
@@ -238,15 +240,15 @@ const Review = () => {
     const totalHabitsCount = useMemo(() => dedupeRoutines(routines).length, [routines]);
     const currentWeek = useMemo(() => weeks.find((w) => w.weekId === currentWeekId), [weeks, currentWeekId]);
     const previousWeek = useMemo(() => weeks.find((w) => w.weekId === previousWeekId), [weeks, previousWeekId]);
-    const currentPct = useMemo(() => getWeekAvgPct(currentWeek, routines), [currentWeek, routines]);
+    const currentPct = useMemo(() => getWeekAvgPct(currentWeek, routines, freezes), [currentWeek, routines, freezes]);
     const previousPct = useMemo(
-        () => getWeekAvgPct(previousWeek, routines),
-        [previousWeek, routines]
+        () => getWeekAvgPct(previousWeek, routines, freezes),
+        [previousWeek, routines, freezes]
     );
     const missionCurrent = useMemo(() => getMissionStatsForWeek(missions, currentWeekId), [missions, currentWeekId]);
     const habitRates = useMemo(
-        () => getHabitRates(routines, weeks).filter((h) => h.scheduled > 0),
-        [routines, weeks]
+        () => getHabitRates(routines, weeks, freezes).filter((h) => h.scheduled > 0),
+        [routines, weeks, freezes]
     );
     const weakestHabit = habitRates.length ? habitRates[habitRates.length - 1] : null;
 

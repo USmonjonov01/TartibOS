@@ -2,12 +2,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { App } from "antd";
 import { useUser } from "../users";
 import { useRoutine } from "../routine";
+import { useFreezes } from "../freezes";
 import { useWeeks } from "../weaks";
 import { missionApi } from "../../axios";
 import { filterByOwner } from "../../utils/ownership";
 import { dedupeRoutines, getTodayHabits, habitKey } from "../../utils/routine";
 import { getDateStr, getDayKey, getISOWeekId } from "../../utils/date";
 import { getWeekAvgPct } from "../../utils/stats";
+import { frozenKeysOn, daysUntilEnd, getFreezeStatus } from "../../utils/freeze";
 import { loadSeenKeys, saveSeenKeys, loadHistory, saveHistory } from "../../utils/notificationStore";
 
 const NotificationsContext = createContext(null);
@@ -20,6 +22,7 @@ const TYPE_META = {
     "mission-due": { antType: "info", title: "⏰ Missiya vaqti keldi" },
     "mission-completed": { antType: "success", title: "✅ Missiya bajarildi" },
     "habit-missed": { antType: "warning", title: "⌛ Odat muddati o'tdi" },
+    "freeze-ending": { antType: "info", title: "❄️ Muzlatish tugayapti" },
     "level-up-day": { antType: "success", title: "🏆 Level Up!" },
     "level-up-week": { antType: "success", title: "🏆 Level Up!" },
     "level-up-goal": { antType: "success", title: "🏔️ Level Up!" },
@@ -42,6 +45,7 @@ export const NotificationsProvider = ({ children }) => {
     const { notification } = App.useApp();
     const { user } = useUser();
     const { routines, fetchRoutines } = useRoutine();
+    const { freezes } = useFreezes();
     const { weeks, fetchWeeks } = useWeeks();
 
     const [missions, setMissions] = useState([]);
@@ -124,7 +128,8 @@ export const NotificationsProvider = ({ children }) => {
         const currentWeek = weeks.find((w) => w.weekId === currentWeekId);
         const completedToday = new Set(currentWeek?.completions?.[todayKey] || []);
 
-        getTodayHabits(routines, now).forEach((habit) => {
+        // Muzlagan (ta'tildagi) odatlar uchun "muddati o'tdi" bildirishnomasi chiqmaydi
+        getTodayHabits(routines, now, freezes).forEach((habit) => {
             if (!habit.end || currentHHMM <= habit.end) return;
             // Tungi odat (masalan Uyqu 22:00–06:00): tugash vaqti ertangi kunga tushadi,
             // shuning uchun bugun kunduzi "muddati o'tdi" deyish noto'g'ri.
@@ -141,7 +146,22 @@ export const NotificationsProvider = ({ children }) => {
                 dedupeKey: `habit-missed:${user.id}:${habitKey(habit)}:${todayDateStr}`,
             });
         });
-    }, [user, missions, weeks, routines, pushNotification]);
+
+        // Muzlatish tugashiga foydalanuvchi belgilagan kun qolganda (eng ko'pi 5) ogohlantiramiz.
+        // Bugun yaratilgan muzlatish uchun chiqarmaymiz — foydalanuvchi buni hozirgina o'zi belgilagan.
+        freezes.forEach((freeze) => {
+            if (getFreezeStatus(freeze, todayDateStr) !== "active") return;
+            const daysLeft = daysUntilEnd(freeze, todayDateStr);
+            if (daysLeft === null || daysLeft > freeze.notifyDaysBefore) return;
+            if (freeze.createdAt && getDateStr(new Date(freeze.createdAt)) === todayDateStr) return;
+            pushNotification("freeze-ending", {
+                description: `"${freeze.title}" muzlatish muddati ${
+                    daysLeft === 0 ? "bugun tugaydi" : `${daysLeft} kundan keyin tugaydi`
+                }. Keyin odat o'zi qaytadi — uzaytirish yoki o'chirish uchun Kun tartibim bo'limiga kiring.`,
+                dedupeKey: `freeze-ending:${user.id}:${freeze.id}:${freeze.endDate}`,
+            });
+        });
+    }, [user, missions, weeks, routines, freezes, pushNotification]);
 
     const runRecordChecks = useCallback(() => {
         if (!user) return;
@@ -153,8 +173,14 @@ export const NotificationsProvider = ({ children }) => {
         const yesterdayKey = getDayKey(yesterday);
         const yesterdayWeekId = getISOWeekId(yesterday);
 
-        const totalHabitsCount = dedupeRoutines(routines).length;
-        if (!totalHabitsCount) return;
+        if (!dedupeRoutines(routines).length) return;
+        // Muzlagan odatlar o'sha kunning maxrajiga kirmaydi (kechagi va bugungi kun alohida tekshiriladi)
+        const countHabitsOn = (date) => {
+            const frozen = frozenKeysOn(freezes, getDateStr(date));
+            return dedupeRoutines(routines).filter((h) => !frozen.has(habitKey(h))).length;
+        };
+        const todayHabitsCount = countHabitsOn(now);
+        const yesterdayHabitsCount = countHabitsOn(yesterday);
 
         const currentWeek = weeks.find((w) => w.weekId === currentWeekId);
         const yesterdayWeek = weeks.find((w) => w.weekId === yesterdayWeekId);
@@ -163,9 +189,9 @@ export const NotificationsProvider = ({ children }) => {
         const todayExecutions = currentWeek?.executions?.[todayKey];
         const yesterdayExecutions = yesterdayWeek?.executions?.[yesterdayKey];
 
-        if (todayExecutions !== undefined && yesterdayExecutions !== undefined) {
-            const todayPct = Math.round((todayExecutions / totalHabitsCount) * 100);
-            const yesterdayPct = Math.round((yesterdayExecutions / totalHabitsCount) * 100);
+        if (todayExecutions !== undefined && yesterdayExecutions !== undefined && todayHabitsCount > 0 && yesterdayHabitsCount > 0) {
+            const todayPct = Math.round((todayExecutions / todayHabitsCount) * 100);
+            const yesterdayPct = Math.round((yesterdayExecutions / yesterdayHabitsCount) * 100);
             if (todayPct > yesterdayPct) {
                 pushNotification("level-up-day", {
                     description: `Bugungi ijro ${todayPct}% — kechagi ${yesterdayPct}%dan yaxshi natija!`,
@@ -174,15 +200,15 @@ export const NotificationsProvider = ({ children }) => {
             }
         }
 
-        const currentWeekPct = getWeekAvgPct(currentWeek, routines);
-        const previousWeekPct = getWeekAvgPct(previousWeek, routines);
+        const currentWeekPct = getWeekAvgPct(currentWeek, routines, freezes);
+        const previousWeekPct = getWeekAvgPct(previousWeek, routines, freezes);
         if (currentWeekPct !== null && previousWeekPct !== null && currentWeekPct > previousWeekPct) {
             pushNotification("level-up-week", {
                 description: `Bu hafta o'rtacha ijro ${currentWeekPct}% — o'tgan hafta ${previousWeekPct}%dan yaxshi!`,
                 dedupeKey: `level-up-week:${user.id}:${currentWeekId}`,
             });
         }
-    }, [user, routines, weeks, pushNotification]);
+    }, [user, routines, weeks, freezes, pushNotification]);
 
     // Foydalanuvchi almashganda oldingi foydalanuvchining missiyalari qolib ketmasin
     useEffect(() => {
@@ -209,7 +235,7 @@ export const NotificationsProvider = ({ children }) => {
         runTimeChecks();
         runRecordChecks();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [routines, weeks, missions]);
+    }, [routines, weeks, missions, freezes]);
 
     const notifyMissionCompleted = useCallback(
         (mission) => {

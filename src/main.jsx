@@ -8,6 +8,7 @@ import { getAntdTheme } from './theme/antdTheme'
 import { ThemeProvider, useTheme } from './context/theme'
 import { UserProvider } from './context/users'
 import { RoutineProvider } from './context/routine'
+import { FreezeProvider } from './context/freezes'
 import { WeeksProvider } from './context/weaks'
 import { MessagesProvider } from './context/messages'
 import { NotificationsProvider } from './context/notifications'
@@ -26,15 +27,17 @@ function ThemedApp() {
         <BrowserRouter>
           <UserProvider>
             <RoutineProvider>
-              <WeeksProvider>
-                <MessagesProvider>
-                  <NotificationsProvider>
-                    <GoalProvider>
-                      <Root />
-                    </GoalProvider>
-                  </NotificationsProvider>
-                </MessagesProvider>
-              </WeeksProvider>
+              <FreezeProvider>
+                <WeeksProvider>
+                  <MessagesProvider>
+                    <NotificationsProvider>
+                      <GoalProvider>
+                        <Root />
+                      </GoalProvider>
+                    </NotificationsProvider>
+                  </MessagesProvider>
+                </WeeksProvider>
+              </FreezeProvider>
             </RoutineProvider>
           </UserProvider>
         </BrowserRouter>
