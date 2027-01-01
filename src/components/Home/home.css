@@ -160,6 +160,46 @@
     gap: 8px;
 }
 
+/* ---------- Mobil menyu ---------- */
+
+.tos-burger,
+.tos-menu {
+    display: none;
+}
+
+.tos-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    padding: 8px 0 20px;
+    background: var(--ink);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 24px 40px rgba(0, 0, 0, 0.45);
+}
+
+.tos-menu nav {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 16px;
+}
+
+.tos-menu nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    border-bottom: 1px solid rgba(36, 49, 73, 0.7);
+    font-size: 16px;
+}
+
+/* Navbarda "Kirish" ko'rinib turganda menyuda takrorlanmaydi */
+.tos-menu nav a.tos-menu__login {
+    display: none;
+}
+
 /* ---------- Hero ---------- */
 
 .tos-hero {
@@ -1126,6 +1166,27 @@
     .tos-links {
         display: none;
     }
+
+    .tos-burger {
+        display: inline-flex;
+        width: 44px;
+        padding: 0;
+    }
+
+    .tos-menu {
+        display: block;
+    }
+
+    .tos-nav__act .tos-btn {
+        height: 44px;
+    }
+
+    /* Barmoq bilan bosiladigan joylar kamida 44px */
+    .tos-foot nav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
 }
 
 @media (min-width: 640px) and (max-width: 960px) {
@@ -1155,7 +1216,8 @@
         font-size: 17px;
     }
 
-    .tos-cta .tos-btn {
+    .tos-cta > .tos-btn,
+    .tos-cta .tos-install {
         flex: 1 1 100%;
     }
 
@@ -1179,6 +1241,43 @@
     .plan {
         padding: 18px;
     }
+}
+
+/* Tor telefonlar: "Kirish" menyu ichiga o'tadi */
+@media (max-width: 420px) {
+    .tos-nav__login {
+        display: none;
+    }
+
+    .tos-menu nav a.tos-menu__login {
+        display: flex;
+    }
+
+    .tos-foot nav {
+        flex-wrap: wrap;
+        column-gap: 18px;
+    }
+}
+
+/* Notch / o'rnatilgan ilova rejimi (index.html'da viewport-fit=cover) */
+.tos-nav {
+    padding-top: env(safe-area-inset-top);
+}
+
+.tos-wrap {
+    padding-left: max(32px, env(safe-area-inset-left));
+    padding-right: max(32px, env(safe-area-inset-right));
+}
+
+@media (max-width: 560px) {
+    .tos-wrap {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+    }
+}
+
+.tos-foot {
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {

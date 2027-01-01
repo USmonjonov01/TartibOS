@@ -6,11 +6,14 @@ import {
     CalendarDays,
     Check,
     ChevronDown,
+    Menu,
     MessageCircle,
     Sparkles,
     Timer,
+    X,
 } from "lucide-react";
 import "./home.css";
+import InstallApp from "../InstallApp";
 import TartibOSLogo from "../../assets/icons/TartibOS1.png";
 
 /* ---------- Hero kartasi uchun namuna kun ---------- */
@@ -182,33 +185,87 @@ const FAQS = [
     },
 ];
 
+/* ---------- Navbar ---------- */
+
+const NAV = [
+    { href: "#yol", label: "Qanday ishlaydi" },
+    { href: "#imkoniyat", label: "Imkoniyatlar" },
+    { href: "#telegram", label: "Telegram" },
+    { href: "#savol", label: "Savollar" },
+];
+
+function Nav() {
+    const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
+
+    useEffect(() => {
+        if (!open) return undefined;
+        const onKey = (e) => e.key === "Escape" && setOpen(false);
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [open]);
+
+    return (
+        <header className="tos-nav">
+            <div className="tos-wrap tos-nav__in">
+                <Link to="/" className="tos-brand" aria-label="TartibOS bosh sahifa">
+                    <img src={TartibOSLogo} width="32" height="32" alt="" />
+                    TartibOS
+                </Link>
+                <nav className="tos-links" aria-label="Bo'limlar">
+                    {NAV.map((n) => (
+                        <a href={n.href} key={n.href}>
+                            {n.label}
+                        </a>
+                    ))}
+                </nav>
+                <div className="tos-nav__act">
+                    <Link to="/sign-in" className="tos-btn tos-btn--line tos-btn--sm tos-nav__login">
+                        Kirish
+                    </Link>
+                    <Link to="/sign-up" className="tos-btn tos-btn--main tos-btn--sm">
+                        Boshlash
+                    </Link>
+                    <button
+                        type="button"
+                        className="tos-btn tos-btn--line tos-btn--sm tos-burger"
+                        onClick={() => setOpen((v) => !v)}
+                        aria-expanded={open}
+                        aria-controls="tos-menu"
+                        aria-label={open ? "Menyuni yopish" : "Menyuni ochish"}
+                    >
+                        {open ? <X size={20} /> : <Menu size={20} />}
+                    </button>
+                </div>
+            </div>
+
+            {open && (
+                <div className="tos-menu" id="tos-menu">
+                    <div className="tos-wrap">
+                        <nav aria-label="Bo'limlar">
+                            {NAV.map((n) => (
+                                <a href={n.href} key={n.href} onClick={close}>
+                                    {n.label}
+                                </a>
+                            ))}
+                            <Link to="/sign-in" className="tos-menu__login" onClick={close}>
+                                Kirish
+                            </Link>
+                        </nav>
+                        <InstallApp />
+                    </div>
+                </div>
+            )}
+        </header>
+    );
+}
+
 /* ---------- Sahifa ---------- */
 
 export default function Home() {
     return (
         <div className="tos">
-            <header className="tos-nav">
-                <div className="tos-wrap tos-nav__in">
-                    <Link to="/" className="tos-brand" aria-label="TartibOS bosh sahifa">
-                        <img src={TartibOSLogo} width="32" height="32" alt="" />
-                        TartibOS
-                    </Link>
-                    <nav className="tos-links" aria-label="Bo'limlar">
-                        <a href="#yol">Qanday ishlaydi</a>
-                        <a href="#imkoniyat">Imkoniyatlar</a>
-                        <a href="#telegram">Telegram</a>
-                        <a href="#savol">Savollar</a>
-                    </nav>
-                    <div className="tos-nav__act">
-                        <Link to="/sign-in" className="tos-btn tos-btn--line tos-btn--sm">
-                            Kirish
-                        </Link>
-                        <Link to="/sign-up" className="tos-btn tos-btn--main tos-btn--sm">
-                            Boshlash
-                        </Link>
-                    </div>
-                </div>
-            </header>
+            <Nav />
 
             <main>
                 <section className="tos-hero">
@@ -226,6 +283,7 @@ export default function Home() {
                                 <Link to="/sign-in" className="tos-btn tos-btn--line">
                                     Hisobim bor
                                 </Link>
+                                <InstallApp className="tos-install" />
                             </div>
                             <ul className="tos-facts">
                                 <li>
